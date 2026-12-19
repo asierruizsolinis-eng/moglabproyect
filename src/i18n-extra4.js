@@ -1,0 +1,73 @@
+// Textos de la versión web (iPhone/Android/PC): se elige una captura o foto en vez de capturar la pestaña.
+export const EXTRA4 = {
+  en: {
+    hintWeb: 'Take a screenshot (video, photo, any app) or pick a photo. MogLab will rate every face in it.',
+    startWeb: 'Choose screenshot or photo',
+    installWeb: 'Use it like an app: in Safari tap Share ▸ Add to Home Screen.',
+    imageError: 'Could not open that image. Try a screenshot or a JPG/PNG photo.',
+    dropHint: 'You can also paste (Ctrl+V) or drop an image here.',
+  },
+  es: {
+    hintWeb: 'Haz una captura de pantalla (de un vídeo, una foto o cualquier app) o elige una foto. MogLab puntuará todas las caras.',
+    startWeb: 'Elegir captura o foto',
+    installWeb: 'Úsala como una app: en Safari pulsa Compartir ▸ Añadir a pantalla de inicio.',
+    imageError: 'No se ha podido abrir la imagen. Prueba con una captura o una foto JPG/PNG.',
+    dropHint: 'También puedes pegar (Ctrl+V) o soltar una imagen aquí.',
+  },
+  zh: {
+    hintWeb: '截屏（视频、照片或任何应用）或选择一张照片。MogLab 会为其中每张脸打分。',
+    startWeb: '选择截图或照片',
+    installWeb: '像应用一样使用：在 Safari 中点按“分享”▸“添加到主屏幕”。',
+    imageError: '无法打开该图片。请尝试截图或 JPG/PNG 照片。',
+    dropHint: '也可以粘贴（Ctrl+V）或将图片拖到这里。',
+  },
+  hi: {
+    hintWeb: 'स्क्रीनशॉट लें (वीडियो, फ़ोटो या कोई भी ऐप) या फ़ोटो चुनें। MogLab उसमें हर चेहरे को रेट करेगा।',
+    startWeb: 'स्क्रीनशॉट या फ़ोटो चुनें',
+    installWeb: 'ऐप की तरह इस्तेमाल करें: Safari में शेयर ▸ होम स्क्रीन में जोड़ें दबाएँ।',
+    imageError: 'यह इमेज नहीं खुल सकी। स्क्रीनशॉट या JPG/PNG फ़ोटो आज़माएँ।',
+    dropHint: 'आप यहाँ इमेज पेस्ट (Ctrl+V) या ड्रॉप भी कर सकते हैं।',
+  },
+  fr: {
+    hintWeb: 'Faites une capture d’écran (vidéo, photo, n’importe quelle app) ou choisissez une photo. MogLab notera chaque visage.',
+    startWeb: 'Choisir une capture ou une photo',
+    installWeb: 'Utilisez-la comme une app : dans Safari, touchez Partager ▸ Sur l’écran d’accueil.',
+    imageError: 'Impossible d’ouvrir cette image. Essayez une capture ou une photo JPG/PNG.',
+    dropHint: 'Vous pouvez aussi coller (Ctrl+V) ou déposer une image ici.',
+  },
+  ar: {
+    hintWeb: 'التقط لقطة شاشة (فيديو أو صورة أو أي تطبيق) أو اختر صورة. سيقيّم MogLab كل وجه فيها.',
+    startWeb: 'اختر لقطة شاشة أو صورة',
+    installWeb: 'استخدمه كتطبيق: في Safari اضغط مشاركة ▸ إضافة إلى الشاشة الرئيسية.',
+    imageError: 'تعذّر فتح الصورة. جرّب لقطة شاشة أو صورة JPG/PNG.',
+    dropHint: 'يمكنك أيضًا لصق صورة (Ctrl+V) أو إفلاتها هنا.',
+  },
+  bn: {
+    hintWeb: 'স্ক্রিনশট নিন (ভিডিও, ছবি বা যেকোনো অ্যাপ) অথবা একটি ছবি বেছে নিন। MogLab প্রতিটি মুখকে রেট করবে।',
+    startWeb: 'স্ক্রিনশট বা ছবি বেছে নিন',
+    installWeb: 'অ্যাপের মতো ব্যবহার করুন: Safari-তে শেয়ার ▸ হোম স্ক্রিনে যোগ করুন চাপুন।',
+    imageError: 'ছবিটি খোলা যায়নি। স্ক্রিনশট বা JPG/PNG ছবি চেষ্টা করুন।',
+    dropHint: 'আপনি এখানে ছবি পেস্ট (Ctrl+V) বা ড্রপও করতে পারেন।',
+  },
+  pt: {
+    hintWeb: 'Faça uma captura de tela (vídeo, foto, qualquer app) ou escolha uma foto. O MogLab vai avaliar cada rosto.',
+    startWeb: 'Escolher captura ou foto',
+    installWeb: 'Use como um app: no Safari toque em Compartilhar ▸ Adicionar à Tela de Início.',
+    imageError: 'Não foi possível abrir a imagem. Tente uma captura ou uma foto JPG/PNG.',
+    dropHint: 'Você também pode colar (Ctrl+V) ou soltar uma imagem aqui.',
+  },
+  ru: {
+    hintWeb: 'Сделайте скриншот (видео, фото, любое приложение) или выберите фото. MogLab оценит каждое лицо.',
+    startWeb: 'Выбрать скриншот или фото',
+    installWeb: 'Как приложение: в Safari нажмите «Поделиться» ▸ «На экран „Домой“».',
+    imageError: 'Не удалось открыть изображение. Попробуйте скриншот или фото JPG/PNG.',
+    dropHint: 'Можно также вставить (Ctrl+V) или перетащить изображение сюда.',
+  },
+  ur: {
+    hintWeb: 'اسکرین شاٹ لیں (ویڈیو، تصویر یا کوئی بھی ایپ) یا تصویر منتخب کریں۔ MogLab ہر چہرے کو ریٹ کرے گا۔',
+    startWeb: 'اسکرین شاٹ یا تصویر منتخب کریں',
+    installWeb: 'ایپ کی طرح استعمال کریں: Safari میں شیئر ▸ ہوم اسکرین میں شامل کریں دبائیں۔',
+    imageError: 'تصویر نہیں کھل سکی۔ اسکرین شاٹ یا JPG/PNG تصویر آزمائیں۔',
+    dropHint: 'آپ یہاں تصویر پیسٹ (Ctrl+V) یا ڈراپ بھی کر سکتے ہیں۔',
+  },
+};

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>MogLab</title>
+  <link rel="stylesheet" href="popup.css?v=1.3.1">
+  <meta name="claude:search" content="MogLab: a face rating web app. Pick a screenshot or photo and it rates every face on the PSL scale with tiers, facial regions, mog battles and looksmaxxing tips. Dark neon interface, runs fully in the browser.">
+  <meta name="description" content="Rate every face on screen on the PSL scale: facial regions, hairline, age, facial fat, asymmetry, mog battles and looksmaxxing tips. 100% local.">
+  <meta name="theme-color" content="#0b0d14">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="MogLab">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+</head>
+<body>
+  <div class="bg-glow"></div>
+
+  <!-- Pantalla 1: idioma -->
+  <section id="screen-lang" class="screen" hidden>
+    <div class="brand brand-lg">
+      <img class="logo" src="icons/icon128.png" alt="">
+      <div>
+        <h1>MogLab</h1>
+        <p class="muted" data-i18n="tagline"></p>
+      </div>
+    </div>
+    <h2 class="section-title"><svg class="ic"><use href="#i-globe"/></svg><span data-i18n="chooseLanguage"></span></h2>
+    <div id="lang-grid" class="lang-grid"></div>
+    <button id="btn-lang-continue" class="btn btn-primary btn-block" data-i18n="continue"></button>
+  </section>
+
+  <!-- Pantalla 2: inicio -->
+  <section id="screen-home" class="screen" hidden>
+    <header class="topbar">
+      <div class="brand">
+        <img class="logo sm" src="icons/icon128.png" alt="">
+        <div><strong>MogLab</strong><small class="muted" data-i18n="tagline"></small></div>
+      </div>
+      <button class="chip-btn btn-lang" title="Language"><svg class="ic"><use href="#i-globe"/></svg><span class="lang-code"></span></button>
+    </header>
+    <div class="hero card">
+      <div class="scan-anim">
+        <svg viewBox="0 0 120 120" class="scan-face">
+          <rect x="6" y="6" width="108" height="108" rx="26" class="scan-frame"/>
+          <ellipse cx="60" cy="58" rx="28" ry="36" class="scan-oval"/>
+          <circle cx="49" cy="52" r="3" class="scan-dot"/><circle cx="71" cy="52" r="3" class="scan-dot"/>
+          <path d="M60 56 L57 70 L63 70" class="scan-line"/><path d="M50 80 Q60 86 70 80" class="scan-line"/>
+          <line x1="14" x2="106" y1="20" y2="20" class="scan-beam"/>
+        </svg>
+      </div>
+      <p class="hint" data-i18n="hint"></p>
+      <button id="btn-start" class="btn btn-primary btn-xl btn-block"><svg class="ic"><use href="#i-scan"/></svg><span data-i18n="start"></span></button>
+    </div>
+    <div id="ad-home"></div>
+    <div class="tier-legend card">
+      <div class="legend-title" data-i18n="scale"></div>
+      <div id="legend-scale"></div>
+    </div>
+    <p class="disclaimer" data-i18n="disclaimer"></p>
+  </section>
+
+  <!-- Pantalla 3: cargando -->
+  <section id="screen-loading" class="screen center" hidden>
+    <div class="loader"><div class="ring"></div><div class="ring r2"></div><svg viewBox="0 0 24 24"><use href="#i-face"/></svg></div>
+    <p id="loading-text" class="muted"></p>
+    <div id="ad-loading" class="ad-loading"></div>
+  </section>
+
+  <!-- Pantalla 4: error / sin caras -->
+  <section id="screen-error" class="screen center" hidden>
+    <div class="err-icon"><svg class="ic"><use href="#i-alert"/></svg></div>
+    <h2 id="error-title"></h2>
+    <p id="error-text" class="muted"></p>
+    <canvas id="error-shot" class="error-shot" hidden></canvas>
+    <button class="btn btn-primary btn-again"><svg class="ic"><use href="#i-scan"/></svg><span data-i18n="newAnalysis"></span></button>
+  </section>
+
+  <!-- Pantalla 5: resultados -->
+  <section id="screen-results" class="screen" hidden>
+    <header class="topbar">
+      <div class="brand">
+        <img class="logo sm" src="icons/icon128.png" alt="">
+        <div><strong>MogLab</strong><small id="faces-count" class="muted"></small></div>
+      </div>
+      <div class="topbar-actions">
+        <button class="chip-btn btn-again" title="Again"><svg class="ic"><use href="#i-refresh"/></svg></button>
+        <button class="chip-btn btn-lang" title="Language"><svg class="ic"><use href="#i-globe"/></svg><span class="lang-code"></span></button>
+      </div>
+    </header>
+    <div class="shot-wrap card"><canvas id="shot"></canvas></div>
+    <div id="face-tabs" class="face-tabs"></div>
+    <div id="face-card"></div>
+    <p class="disclaimer" data-i18n="disclaimer"></p>
+  </section>
+
+  <!-- Iconos -->
+  <svg width="0" height="0" style="position:absolute">
+    <symbol id="i-face" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M9 10h.01M15 10h.01M9.5 15a3.5 3.5 0 0 0 5 0"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></g></symbol>
+    <symbol id="i-scan" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></g></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></g></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.01"/></g></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/></g></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="m5 12 5 5L20 7"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M12 5v10M12 19v.01"/></symbol>
+  </svg>
+
+  <script type="module" src="popup.js?v=1.3.1"></script>
+</body>
+</html>
