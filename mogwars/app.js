@@ -270,7 +270,6 @@ function renderMine() {
   const pos = order.findIndex((x) => x.code === S.me) + 1;
   const d = defenseOf(c);
   const voted = S.be.me?.voted;
-  const can = S.be.canVote?.();
   const pct = Math.max(4, Math.min(100, ((d.psl - 1) / 7) * 100));
   const risk = c.alive && pos <= Math.max(5, Math.round(order.length * 0.1));
   const kids = [
@@ -282,8 +281,8 @@ function renderMine() {
   ];
   if (c.alive) kids.push(el('div', { class: 'state ' + (risk ? 'risk' : 'safe') }, risk ? '⚠️ ' + tr('in_danger', { n: pos }) : '🛡️ ' + tr('safe_now')));
   const acts = el('div', { class: 'acts' });
-  if (voted) acts.append(el('button', { class: can ? 'btn ghost' : 'btn primary', onclick: (e) => { e.stopPropagation(); shareCard(voted); } }, '↗ ' + tr('share_analysis')));
-  if (can) acts.append(el('button', { class: 'btn hot', onclick: (e) => { e.stopPropagation(); startFlow(); } }, '⚔️ ' + tr('mine_play', { c: cname(S.me) })));
+  // Un solo botón para atacar (MOG NOW, abajo); aquí solo compartir.
+  if (voted) acts.append(el('button', { class: 'btn primary', onclick: (e) => { e.stopPropagation(); shareCard(voted); } }, '↗ ' + tr('share_analysis')));
   if (acts.childNodes.length) kids.push(acts);
   $('#mine').replaceChildren(...kids);
   $('#mine').onclick = () => openCountry(S.me);
@@ -318,8 +317,21 @@ function renderCta() {
   const voted = !S.be.canVote() && S.be.me?.voted;
   if (voted) {
     btn.disabled = true; btn.querySelector('b').textContent = '✓ ' + tr('voted');
-    sub.textContent = `${tr('voted_sub', { d: nf(damageOf(voted.psl), 2), c: `${flag(voted.target)} ${cname(voted.target)}` })} · ⏱ ${tr('next_attack')}`;
+    sub.textContent = tr('voted_sub', { d: nf(damageOf(voted.psl), 2), c: `${flag(voted.target)} ${cname(voted.target)}` });
   } else { btn.disabled = false; btn.querySelector('b').textContent = tr('mog_now'); sub.textContent = ''; }
+  renderAgain();
+}
+/** Aviso de que cada 12 h se puede volver a atacar (con cuenta atrás si ya has atacado). */
+function renderAgain() {
+  const box = $('#cta-again');
+  const waiting = S.be.me?.voted && !S.be.canVote() && (S.be.demo || S.be.started);
+  const at = S.be.nextFallAt?.();
+  box.classList.toggle('wait', !!waiting);
+  if (waiting && at) {
+    const ms = Math.max(0, at - Date.now());
+    const h = Math.floor(ms / 3600e3), m = Math.floor(ms / 60e3) % 60;
+    box.textContent = '⏱ ' + tr('again_in', { t: `${h} ${tr('t_h')} ${String(m).padStart(2, '0')} ${tr('t_m')}` });
+  } else box.textContent = '🔁 ' + tr('again_short');
 }
 function renderClock() {
   const st = S.be.state;
@@ -339,6 +351,7 @@ function renderClock() {
   $('#ch').textContent = String(h).padStart(2, '0'); $('#cm').textContent = String(m).padStart(2, '0'); $('#cs').textContent = String(sec).padStart(2, '0');
   const span = 12 * 3600e3;
   $('#clock-bar').style.width = `${Math.min(100, Math.max(0, (1 - ms / span) * 100)).toFixed(2)}%`;
+  if (sec === 0 || !$('#cta-again').textContent) renderAgain();
 }
 function renderAll() { paintMap(); renderLists(); renderMine(); renderFeed(); renderCta(); renderClock(); renderTicker(); }
 
@@ -525,7 +538,7 @@ function result(face, preTarget) {
   };
   const shareBtn = el('button', { class: 'btn ghost block', onclick: () => shareCard({ psl: r.psl, sex, regions: regionScores(r), target }) }, '↗ ' + tr('share_analysis'));
   flowView(tr('your_psl'), el('div', { class: 'priv-banner' }, '🗑️ ' + tr('priv_deleted')), head, el('div', { style: 'text-align:center' }, sexSeg), el('div', { class: 'panel' }, el('h3', {}, tr('zones')), zones), ethBox,
-    el('h3', { style: 'margin:4px 0 0' }, '🎯 ' + tr('target')), list, el('div', { class: 'res-actions' }, go, shareBtn));
+    el('h3', { style: 'margin:4px 0 0' }, '🎯 ' + tr('target')), list, el('div', { class: 'res-actions' }, go, shareBtn), el('p', { class: 'again-note' }, '🔁 ' + tr('again_12h')));
 }
 
 const pageUrl = () => location.href.split('#')[0].split('?')[0];
