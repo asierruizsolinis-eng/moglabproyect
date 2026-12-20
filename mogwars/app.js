@@ -1,8 +1,8 @@
-// Mog Wars: interfaz.
+// World Mog Battle (antes Mog Wars): interfaz.
 import { LANGS, langInfo, guessLang, t as mlT } from '../src/i18n.js';
 import { tierFor } from '../src/scoring.js';
 import { W } from './i18n-wars.js';
-import { byDanger, byDefense, defenseOf, dangerOf, targetsFor, damageOf, alive, ETH_COUNTRIES, ETHS, REGIONS6, avgFace, CONFIG } from './game.js';
+import { byDanger, byDefense, defenseOf, dangerOf, targetsFor, damageOf, alive, ETH_COUNTRIES, ETHS, REGIONS6, avgFace, CONFIG, provisionalZones, hitValue } from './game.js';
 import { MODE, DemoBackend, LiveBackend } from './backend.js';
 import { analyzeSelfie, regionScores, preload } from './analyze.js';
 import { openCamera, warmCamera } from './camera.js';
@@ -41,6 +41,7 @@ function applyLang() {
   dn = new Intl.DisplayNames([S.lang], { type: 'region' });
   $$('[data-t]').forEach((n) => { n.textContent = tr(n.dataset.t); });
   $('#lang-code').textContent = info.code;
+  $('#q').placeholder = tr('search');
 }
 
 // ---------- colores ----------
@@ -178,12 +179,15 @@ function paintMap() {
     const c = st.countries[n.dataset.c];
     const owner = st.countries[c.owner];
     n.classList.toggle('dead', !c.alive);
-    n.classList.toggle('mine', c.code === S.me && c.alive);
     n.classList.toggle('sel', c.code === S.sel);
+    // un país conquistado pasa a ser territorio del conquistador: se pinta de su color
+    const conq = !c.alive && owner?.alive;
+    n.classList.toggle('conq', conq);
+    n.classList.toggle('mine', (c.code === S.me && c.alive) || (conq && owner.code === S.me));
     if (c.alive) n.style.fill = heat(rank.get(c.code));
-    else n.style.fill = '';
-    n.style.opacity = c.alive ? 1 : 0.9;
-    if (!c.alive && owner?.alive) n.style.stroke = heat(rank.get(owner.code)) + '66'; else n.style.stroke = '';
+    else n.style.fill = conq ? heat(rank.get(owner.code)) : '';
+    n.style.opacity = '';
+    n.style.stroke = '';
   }
   // marcador en el país en mayor peligro
   $$('.pin', gFx).forEach((p) => p.remove());
@@ -198,6 +202,7 @@ function paintMap() {
 }
 
 function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
+const buzz = (p) => { try { navigator.vibrate?.(p); } catch { /* */ } };
 async function animateAttack(from, to, dmg) {
   const a = W_BY[from], b = W_BY[to];
   if (!a || !b) return;
@@ -228,6 +233,7 @@ async function animateAttack(from, to, dmg) {
   txt.setAttribute('x', b.x); txt.setAttribute('y', b.y - 6); txt.setAttribute('class', 'dmg');
   txt.textContent = '−' + nf(dmg, 2);
   gFx.append(boom, txt);
+  buzz([30, 40, 70]);
   paintMap(); renderLists();
   await sleep(1600);
   path.remove(); boom.remove(); txt.remove();
@@ -237,6 +243,7 @@ async function animateFall(ev) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
   if (k) await animateView({ x: k.x - 70, y: k.y - 45, w: 140, h: 90 }, 700);
   $$(`[data-c="${ev.code}"]`, gLand).forEach((n) => { n.classList.remove('falling'); void n.getBBox(); n.classList.add('falling'); });
+  buzz([120, 60, 120]);
   toast(`☠ ${tr('fell_toast', { a: `${flag(ev.code)} ${cname(ev.code)}`, b: `${flag(ev.to)} ${cname(ev.to)}` })}`);
   await sleep(2400);
   paintMap(); renderAll();
@@ -263,16 +270,38 @@ function renderMine() {
   const pos = order.findIndex((x) => x.code === S.me) + 1;
   const d = defenseOf(c);
   const voted = S.be.me?.voted;
-  $('#mine').replaceChildren(
-    el('span', { class: 'big-fl' }, flag(S.me)),
-    el('div', {}, el('small', {}, tr('you')), el('b', {}, cname(S.me)), el('small', {},
-      c.alive ? `${tr('players', { n: c.n })} · ${tr('danger')} #${pos}/${order.length}` : tr('conq_by', { c: cname(st.countries[c.owner].code) }))),
-    el('div', { class: 'stat' }, el('small', {}, tr('defense')), el('b', {}, nf(d.psl, 2)), d.prov ? el('span', { class: 'tag' }, tr('prov')) : null),
-  );
+  const can = S.be.canVote?.();
+  const pct = Math.max(4, Math.min(100, ((d.psl - 1) / 7) * 100));
+  const risk = c.alive && pos <= Math.max(5, Math.round(order.length * 0.1));
+  const kids = [
+    el('span', { class: 'ghost-fl' }, flag(S.me)),
+    el('div', { class: 'who' }, el('span', { class: 'big-fl' }, flag(S.me)),
+      el('div', {}, el('span', { class: 'you' }, tr('you')), el('div', { class: 'nm' }, cname(S.me)),
+        el('small', {}, c.alive ? `👥 ${tr('players', { n: c.n })}${d.prov ? ' · ' + tr('prov') : ''}` : tr('conq_by', { c: cname(st.countries[c.owner].code) })))),
+    el('div', { class: 'gauge', style: `--p:${pct.toFixed(0)}` }, el('div', {}, el('b', {}, nf(d.psl, 2)), el('small', {}, 'PSL'))),
+  ];
+  if (c.alive) kids.push(el('div', { class: 'state ' + (risk ? 'risk' : 'safe') }, risk ? '⚠️ ' + tr('in_danger', { n: pos }) : '🛡️ ' + tr('safe_now')));
+  const acts = el('div', { class: 'acts' });
+  if (voted) acts.append(el('button', { class: can ? 'btn ghost' : 'btn primary', onclick: (e) => { e.stopPropagation(); shareCard(voted); } }, '↗ ' + tr('share_analysis')));
+  if (can) acts.append(el('button', { class: 'btn hot', onclick: (e) => { e.stopPropagation(); startFlow(); } }, '⚔️ ' + tr('mine_play', { c: cname(S.me) })));
+  if (acts.childNodes.length) kids.push(acts);
+  $('#mine').replaceChildren(...kids);
   $('#mine').onclick = () => openCountry(S.me);
-  if (voted) {
-    $('#mine').append(el('div', { style: 'grid-column:1/-1' }, el('button', { class: 'btn ghost block', onclick: (e) => { e.stopPropagation(); share(voted); } }, '↗ ' + tr('share'))));
-  }
+}
+/** Teletipo: ataques en curso y últimas caídas. */
+function renderTicker() {
+  const st = S.be.state;
+  const items = [];
+  for (const f of st.falls.slice(-3).reverse()) items.push(el('span', { class: 'fall' }, `☠ ${flag(f.code)} ${cname(f.code)} → ${flag(f.to)}`));
+  const hits = [];
+  for (const c of alive(st)) for (const [by, h] of Object.entries(c.dmgBy)) hits.push([by, c.code, hitValue(h)]);
+  hits.sort((a, b) => b[2] - a[2]);
+  for (const [by, to, v] of hits.slice(0, 14)) items.push(el('span', {}, `${flag(by)} ⚔ ${flag(to)} ${cname(to)} `, el('b', {}, '−' + nf(v, 1))));
+  if (!items.length) items.push(el('span', {}, tr('at_war', { n: alive(st).length })));
+  const tk = $('#ticker');
+  tk.replaceChildren(...items, ...items.map((n) => n.cloneNode(true)));
+  tk.style.animationDuration = `${Math.max(20, items.length * 4)}s`;
+  $('#at-war').replaceChildren('⚔️ ', el('b', {}, String(alive(st).length)), ' ', tr('at_war', { n: '' }).replace(/^\s*/, '').trim());
 }
 function renderFeed() {
   const st = S.be.state;
@@ -286,10 +315,10 @@ function renderCta() {
   const btn = $('#mog-now'), sub = $('#cta-sub');
   const live = !S.be.demo;
   if (live && !S.be.started) { btn.disabled = true; btn.querySelector('b').textContent = tr('coming'); sub.textContent = tr('coming_sub', { s: 1 }); return; }
-  const voted = S.be.me?.voted;
+  const voted = !S.be.canVote() && S.be.me?.voted;
   if (voted) {
     btn.disabled = true; btn.querySelector('b').textContent = '✓ ' + tr('voted');
-    sub.textContent = tr('voted_sub', { d: nf(damageOf(voted.psl), 2), c: `${flag(voted.target)} ${cname(voted.target)}` });
+    sub.textContent = `${tr('voted_sub', { d: nf(damageOf(voted.psl), 2), c: `${flag(voted.target)} ${cname(voted.target)}` })} · ⏱ ${tr('next_attack')}`;
   } else { btn.disabled = false; btn.querySelector('b').textContent = tr('mog_now'); sub.textContent = ''; }
 }
 function renderClock() {
@@ -298,20 +327,20 @@ function renderClock() {
   const left = alive(st).length;
   $('#left').textContent = tr('left', { n: left });
   $('#day').textContent = tr('day', { s: st.season, n: st.falls.length + 1 });
-  if (st.champion) {
-    $('#clock-label').textContent = '🏆';
-    $('#clock').textContent = tr('champion', { c: cname(st.champion), s: st.season });
-    $('#clock').classList.add('soon');
-    return;
-  }
-  if (!at) { $('#clock').textContent = tr('coming'); $('#clock').classList.add('soon'); return; }
-  $('#clock').classList.remove('soon');
-  $('#clock-label').textContent = tr('next_fall');
+  const msg = (text, label) => { $('#clock').hidden = true; $('#clock-msg').hidden = false; $('#clock-msg').textContent = text; $('#clock-label').textContent = label; $('#clock-bar').style.width = '100%'; $('#clock-box').classList.remove('urgent'); };
+  if (st.champion) return msg(tr('champion', { c: `${flag(st.champion)} ${cname(st.champion)}`, s: st.season }), '🏆');
+  if (!at) return msg(tr('coming'), tr('next_fall'));
+  $('#clock').hidden = false; $('#clock-msg').hidden = true;
   const ms = Math.max(0, at - Date.now());
-  const h = Math.floor(ms / 3600e3), m = Math.floor(ms / 60e3) % 60, s = Math.floor(ms / 1e3) % 60;
-  $('#clock').textContent = [h, m, s].map((v) => String(v).padStart(2, '0')).join(':');
+  const urgent = ms < 3600e3;
+  $('#clock-box').classList.toggle('urgent', urgent);
+  $('#clock-label').textContent = urgent ? '🔥 ' + tr('last_hour') : tr('next_fall');
+  const h = Math.floor(ms / 3600e3), m = Math.floor(ms / 60e3) % 60, sec = Math.floor(ms / 1e3) % 60;
+  $('#ch').textContent = String(h).padStart(2, '0'); $('#cm').textContent = String(m).padStart(2, '0'); $('#cs').textContent = String(sec).padStart(2, '0');
+  const span = 12 * 3600e3;
+  $('#clock-bar').style.width = `${Math.min(100, Math.max(0, (1 - ms / span) * 100)).toFixed(2)}%`;
 }
-function renderAll() { paintMap(); renderLists(); renderMine(); renderFeed(); renderCta(); renderClock(); }
+function renderAll() { paintMap(); renderLists(); renderMine(); renderFeed(); renderCta(); renderClock(); renderTicker(); }
 
 // ---------- ficha de país ----------
 function stopFaces() { S.faceViews.forEach((v) => v.stop()); S.faceViews = []; }
@@ -324,21 +353,24 @@ function openCountry(code) {
   const order = byDanger(st);
   const pos = order.findIndex((x) => x.code === code) + 1;
   const status = c.alive ? el('span', { class: 'status ok' }, '● ' + tr('alive')) : el('span', { class: 'status dead' }, '☠ ' + tr('conq_by', { c: `${flag(c.fellTo)} ${cname(c.fellTo)}` }));
+  const nConq = Object.values(st.countries).filter((x) => x.owner === code && x.code !== code).length;
   const kpi = (label, val, extra) => el('div', { class: 'kpi' }, el('small', {}, label), el('b', {}, val), extra || null);
   const kids = [
-    el('div', { class: 'ct-head' }, el('span', { class: 'fl' }, flag(code)), el('div', {}, el('h2', {}, cname(code)), status)),
+    el('div', { class: 'ct-head' }, el('span', { class: 'fl' }, flag(code)), el('div', {}, el('h2', {}, cname(code)), status, nConq ? el('span', { class: 'conq-n' }, '🏴 ' + tr('conquests', { n: nConq })) : null)),
     el('div', { class: 'kpis' },
       kpi(tr('defense'), nf(d.psl, 2), d.prov ? el('span', { class: 'tag' }, tr('prov')) : null),
       kpi('👥 ' + tr('players', { n: '' }).trim().replace(/^./, (x) => x.toUpperCase()), String(c.n)),
       kpi(tr('danger'), c.alive ? `#${pos}` : '—', c.alive ? el('small', {}, `${tr('damage')}: ${nf(c.dmg, 1)}`) : null)),
   ];
   if (!d.real) kids.push(el('p', { class: 'note' }, '🎲 ' + tr('init_note')));
-  if (c.n >= CONFIG.REAL_FROM) {
-    const avg = c.feat.map((v) => v / c.n);
-    const hi = avg.indexOf(Math.max(...avg)), lo = avg.indexOf(Math.min(...avg));
-    kids.push(el('h3', {}, tr('zones')), el('div', { class: 'zones' }, REGIONS6.map((r, i) => el('div', { class: 'zone' + (i === hi ? ' best' : i === lo ? ' worst' : '') },
-      el('span', {}, ml('r_' + r)), el('b', {}, nf(avg[i], 1)), el('div', { class: 'zb' }, el('i', { style: `width:${avg[i] * 10}%` }))))));
-  }
+  // 6 notas por zona: la media real desde 2 jugadores; antes, provisionales aleatorias (y se dice)
+  const realZ = c.n >= CONFIG.REAL_FROM;
+  const avg = realZ ? c.feat.map((v) => v / c.n) : provisionalZones(st, code);
+  const hi = avg.indexOf(Math.max(...avg)), lo = avg.indexOf(Math.min(...avg));
+  kids.push(el('h3', {}, tr('zones')));
+  if (!realZ) kids.push(el('p', { class: 'prov-note' }, '🎲 ' + tr('zones_prov')));
+  kids.push(el('div', { class: 'zones' + (realZ ? '' : ' prov') }, REGIONS6.map((r, i) => el('div', { class: 'zone' + (i === hi ? ' best' : i === lo ? ' worst' : '') },
+    el('span', {}, ml('r_' + r)), el('b', {}, nf(avg[i], 1)), el('div', { class: 'zb' }, el('i', { style: `width:${avg[i] * 10}%` }))))));
   kids.push(faceBox(c));
   const tg = S.be.canVote?.() && c.alive && code !== S.me && targetsFor(st, S.world, S.me).some((x) => x.code === code);
   if (tg) kids.push(el('button', { class: 'btn hot block', onclick: () => { closeSheet('#sheet'); startFlow(code); } }, '⚔️ ' + tr('mog_now')));
@@ -349,24 +381,33 @@ function openCountry(code) {
   mountFaces();
 }
 function faceBox(c) {
-  const groups = Object.entries(c.faces).filter(([, g]) => g.n >= 1);
+  const groups = Object.entries(c.faces).filter(([, g]) => g.n >= CONFIG.REAL_FROM);
   const keys = ['m', 'f', ...groups.map(([k]) => k).filter((k) => k.includes(':'))];
   let cur = groups.sort((a, b) => b[1].n - a[1].n)[0]?.[0]?.split(':')[0] || 'm';
   const box = el('div', { class: 'face-box' });
   const canvas = el('canvas');
-  const note = el('p');
-  const label = (k) => { const [s, e] = k.split(':'); return (s === 'm' ? '♂' : '♀') + (e ? ' ' + tr('eth_' + e) : ''); };
-  const seg = el('div', { class: 'seg' }, keys.map((k) => el('button', { class: k === cur ? 'on' : '', onclick: (e) => { cur = k; $$('button', seg).forEach((b) => b.classList.remove('on')); e.target.classList.add('on'); show(); } }, label(k))));
-  box.append(el('div', { class: 'fh' }, el('b', {}, tr('avg_face')), seg), canvas, note);
-  // mismo material neutro (piedra clara) para todos; solo cambia la luz de contorno
-  const tint = (k) => ({ base: [0.82, 0.8, 0.78], rim: k.startsWith('f') ? [0.9, 0.3, 0.7] : [0.42, 0.33, 1] });
+  const qm = el('div', { class: 'qm' }, '?');
+  const stage = el('div', { class: 'stage' }, canvas, el('div', { class: 'corners' }), qm);
+  const foot = el('div');
+  const label = (k) => { const [sx, e] = k.split(':'); return (sx === 'm' ? '♂' : '♀') + (e ? ' ' + tr('eth_' + e) : ''); };
+  const seg = el('div', { class: 'seg' }, keys.map((k) => el('button', { class: k === cur ? 'on' : '', onclick: (e) => { cur = k; $$('button', seg).forEach((b) => b.classList.remove('on')); e.currentTarget.classList.add('on'); show(); } }, label(k))));
+  box.append(el('div', { class: 'fh' }, el('b', {}, '◉ ' + tr('avg_face')), seg), stage, foot);
+  // colores del holograma: hombres en azul/cian, mujeres en violeta/rosa
+  const pal = (k) => (k.startsWith('f') ? { c1: [0.62, 0.3, 0.85], c2: [1.0, 0.5, 0.85] } : { c1: [0.42, 0.36, 0.95], c2: [0.35, 0.85, 1.0] });
   let view = null;
   const show = () => {
     const g = c.faces[cur];
     const real = g && g.n >= CONFIG.REAL_FROM;
-    view?.set(real ? avgFace(c, cur) : Float32Array.from(S.mesh.neutral), tint(cur));
-    note.textContent = real ? `${tr('face_note')} · ${tr('players', { n: g.n })}` : tr('face_none');
+    qm.hidden = real;
+    if (real) view?.set(avgFace(c, cur), { ...pal(cur), mystery: false });
+    else view?.set(Float32Array.from(S.mesh.neutral), { c1: [0.3, 0.27, 0.42], c2: [0.62, 0.52, 0.95], mystery: true });
+    if (real) { foot.replaceChildren(el('p', {}, `${tr('face_note')} · ${tr('players', { n: g.n })}`)); return; }
+    const kids = [el('p', { class: 'myst-t' }, tr('face_mystery', { c: cname(c.code) })), el('p', {}, tr('face_mystery_sub'))];
+    if (c.code === S.me && S.be.canVote?.()) kids.push(el('button', { class: 'btn hot block', onclick: () => { closeSheet('#sheet'); startFlow(); } }, '⚔️ ' + tr('mog_now')));
+    else if (c.alive) kids.push(el('button', { class: 'btn ghost block', onclick: () => invite(c.code) }, '📨 ' + tr('invite', { c: cname(c.code) })));
+    foot.replaceChildren(...kids);
   };
+  if (!groups.length) seg.hidden = true;
   box.mount = () => { view = faceView(canvas, S.mesh); S.faceViews.push(view); show(); };
   return box;
 }
@@ -385,7 +426,7 @@ async function startFlow(preTarget = null) {
   const oval = el('div', { class: 'oval' });
   const checks = el('div', { class: 'checks' }, ['chk_one', 'chk_front', 'chk_close', 'chk_blink'].map((k) => el('span', { 'data-k': k }, tr(k))));
   const shoot = el('button', { class: 'btn primary block', disabled: true }, '📸 ' + tr('shoot'));
-  const kids = [el('div', { class: 'cam' }, video, oval), checks, el('p', { class: 'hint' }, tr('cam_hint')), shoot];
+  const kids = [el('div', { class: 'priv-banner' }, '🔒 ' + tr('priv_short')), el('div', { class: 'cam' }, video, oval, el('i', { class: 'scanline' })), checks, el('p', { class: 'hint' }, tr('cam_hint')), shoot];
   if (S.be.demo) kids.push(uploadDemo(preTarget));
   flowView(tr('cam_title'), ...kids);
   try {
@@ -417,7 +458,7 @@ function uploadDemo(preTarget) {
 }
 function preview(canvas, preTarget, mirrored) {
   const img = el('img', { src: canvas.toDataURL('image/jpeg', 0.85), class: mirrored ? 'mirror' : '', alt: '' });
-  flowView(tr('confirm_q'), el('div', { class: 'cam' }, img), el('p', { class: 'hint' }, tr('confirm_q')),
+  flowView(tr('confirm_q'), el('div', { class: 'priv-banner' }, '🔒 ' + tr('priv_short')), el('div', { class: 'cam' }, img), el('p', { class: 'hint' }, tr('confirm_q')),
     el('div', { class: 'two' },
       el('button', { class: 'btn ghost', onclick: () => startFlow(preTarget) }, '↺ ' + tr('retake')),
       el('button', { class: 'btn primary', onclick: () => analyze(canvas, preTarget) }, '✦ ' + tr('analyze'))));
@@ -433,6 +474,8 @@ async function analyze(canvas, preTarget) {
     flowView(tr('cam_title'), el('div', { class: 'err' }, tr('err_' + res.error)), el('button', { class: 'btn primary block', onclick: () => startFlow(preTarget) }, '↺ ' + tr('retake')));
     return;
   }
+  // la foto se borra: se vacía el lienzo y no queda ninguna referencia a la imagen
+  try { canvas.width = canvas.height = 1; } catch { /* */ }
   result(res.face, preTarget);
 }
 function result(face, preTarget) {
@@ -452,8 +495,8 @@ function result(face, preTarget) {
       el('span', {}, ml('r_' + rg)), el('b', {}, nf(sc[i], 1)), el('div', { class: 'zb' }, el('i', { style: `width:${sc[i] * 10}%` })))));
   };
   const sexSeg = el('div', { class: 'seg' }, ['m', 'f'].map((s) => el('button', { class: s === sex ? 'on' : '', onclick: (e) => {
-    sex = s; r = face.score(s); $$('button', sexSeg).forEach((b) => b.classList.remove('on')); e.target.classList.add('on'); drawRes(); renderTargets();
-  } }, tr('sex_' + s))));
+    sex = s; r = face.score(s); $$('button', sexSeg).forEach((b) => b.classList.remove('on')); e.currentTarget.classList.add('on'); drawRes(); renderTargets();
+  } }, tr('sex_' + s), s === face.sex ? el('span', { class: 'auto' }, 'AUTO') : null)));
   drawRes();
   // origen opcional
   let eth = null, consent = false;
@@ -480,16 +523,81 @@ function result(face, preTarget) {
     await animateAttack(S.me, target, damageOf(r.psl));
     renderAll();
   };
-  flowView(tr('your_psl'), head, el('div', { style: 'text-align:center' }, sexSeg), el('div', { class: 'panel' }, el('h3', {}, tr('zones')), zones), ethBox,
-    el('h3', { style: 'margin:4px 0 0' }, '🎯 ' + tr('target')), list, go);
+  const shareBtn = el('button', { class: 'btn ghost block', onclick: () => shareCard({ psl: r.psl, sex, regions: regionScores(r), target }) }, '↗ ' + tr('share_analysis'));
+  flowView(tr('your_psl'), el('div', { class: 'priv-banner' }, '🗑️ ' + tr('priv_deleted')), head, el('div', { style: 'text-align:center' }, sexSeg), el('div', { class: 'panel' }, el('h3', {}, tr('zones')), zones), ethBox,
+    el('h3', { style: 'margin:4px 0 0' }, '🎯 ' + tr('target')), list, el('div', { class: 'res-actions' }, go, shareBtn));
 }
 
-async function share(v) {
-  const tier = tierFor(v.psl, v.sex).name;
-  const text = tr('share_text', { c: cname(v.target), t: tier, p: nf(v.psl, 1) });
-  const url = location.href.split('#')[0];
-  try { if (navigator.share) await navigator.share({ title: 'Mog Wars', text, url }); else { await navigator.clipboard.writeText(`${text} ${url}`); toast('✓'); } } catch { /* cancelado */ }
+const pageUrl = () => location.href.split('#')[0].split('?')[0];
+async function shareText(text) {
+  const url = pageUrl();
+  try { if (navigator.share) await navigator.share({ title: 'World Mog Battle', text, url }); else { await navigator.clipboard.writeText(`${text} ${url}`); toast('✓'); } } catch { /* cancelado */ }
 }
+const invite = (code) => shareText(tr('invite_text', { c: cname(code) }));
+/** Tarjeta para redes (1080×1350) con tu nota, tu país y tu ataque. No lleva la foto. */
+async function makeCard(v) {
+  await document.fonts?.ready;
+  const W0 = 1080, H0 = 1350;
+  const c = el('canvas', { width: W0, height: H0 });
+  const g = c.getContext('2d');
+  const bg = g.createLinearGradient(0, 0, W0, H0);
+  bg.addColorStop(0, '#1b0b3a'); bg.addColorStop(0.55, '#070818'); bg.addColorStop(1, '#3a0716');
+  g.fillStyle = bg; g.fillRect(0, 0, W0, H0);
+  const glow = (x, y, r, col) => { const rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, col); rg.addColorStop(1, 'transparent'); g.fillStyle = rg; g.fillRect(0, 0, W0, H0); };
+  glow(180, 160, 600, 'rgba(139,92,246,.45)'); glow(980, 1250, 600, 'rgba(244,63,94,.35)');
+  g.strokeStyle = 'rgba(139,92,246,.12)'; g.lineWidth = 2;
+  for (let x = 0; x < W0; x += 60) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H0); g.stroke(); }
+  for (let y = 0; y < H0; y += 60) { g.beginPath(); g.moveTo(0, y); g.lineTo(W0, y); g.stroke(); }
+  const grad = g.createLinearGradient(240, 0, 840, 0); grad.addColorStop(0, '#a855f7'); grad.addColorStop(0.5, '#6366f1'); grad.addColorStop(1, '#22d3ee');
+  g.textAlign = 'center';
+  g.font = '700 26px "Orbitron", sans-serif'; g.fillStyle = '#a5b4fc'; g.fillText('W O R L D', W0 / 2, 92);
+  g.font = 'italic 84px "Russo One", sans-serif';
+  const wM = g.measureText('MOG ').width, wB = g.measureText('BATTLE').width, x0 = (W0 - wM - wB) / 2;
+  g.textAlign = 'left'; g.fillStyle = '#fff'; g.fillText('MOG ', x0, 180); g.fillStyle = grad; g.fillText('BATTLE', x0 + wM, 180);
+  g.textAlign = 'center';
+  g.font = '120px sans-serif'; g.fillStyle = '#fff'; g.fillText(flag(S.me), W0 / 2, 340);
+  g.font = '54px "Russo One", sans-serif'; g.fillText(cname(S.me), W0 / 2, 420);
+  g.font = '24px "Orbitron", sans-serif'; g.fillStyle = '#a5b4fc'; g.fillText(tr('your_psl').toUpperCase(), W0 / 2, 490);
+  g.font = '900 200px "Orbitron", sans-serif'; g.fillStyle = grad; g.shadowColor = 'rgba(99,102,241,.8)'; g.shadowBlur = 50; g.fillText(nf(v.psl, 1), W0 / 2, 680); g.shadowBlur = 0;
+  const tier = tierFor(v.psl, v.sex);
+  const col = TIER_COLORS[tier.key] || '#fff';
+  g.font = '44px "Russo One", sans-serif';
+  const tw = g.measureText(tier.name).width + 70;
+  g.fillStyle = col + '33'; g.beginPath(); if (g.roundRect) g.roundRect(W0 / 2 - tw / 2, 712, tw, 72, 36); else g.rect(W0 / 2 - tw / 2, 712, tw, 72); g.fill(); g.fillStyle = col; g.fillText(tier.name, W0 / 2, 763);
+  // las 6 notas por zona
+  if (v.regions) {
+    const hi = v.regions.indexOf(Math.max(...v.regions)), lo = v.regions.indexOf(Math.min(...v.regions));
+    REGIONS6.forEach((rg, i) => {
+      const cx = i % 2 ? 580 : 90, cy = 850 + Math.floor(i / 2) * 92;
+      g.textAlign = 'left'; g.fillStyle = '#e6e8ff';
+      const lab = ml('r_' + rg) + (i === hi ? ' ▲' : i === lo ? ' ▼' : '');
+      let fs = 30; g.font = `${fs}px sans-serif`;
+      while (g.measureText(lab).width > 320 && fs > 18) { fs -= 1; g.font = `${fs}px sans-serif`; }
+      g.fillText(lab, cx, cy);
+      g.textAlign = 'right'; g.font = '32px "Russo One", sans-serif'; g.fillStyle = '#fff'; g.fillText(nf(v.regions[i], 1), cx + 410, cy);
+      g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(cx, cy + 16, 410, 12);
+      const bg2 = g.createLinearGradient(cx, 0, cx + 410, 0); bg2.addColorStop(0, '#a855f7'); bg2.addColorStop(1, '#22d3ee');
+      g.fillStyle = bg2; g.fillRect(cx, cy + 16, 410 * Math.min(1, v.regions[i] / 10), 12);
+    });
+    g.textAlign = 'center';
+  }
+  g.font = '38px sans-serif'; g.fillStyle = '#ffd1db';
+  if (v.target) g.fillText(`⚔️ ${nf(damageOf(v.psl), 2)} → ${flag(v.target)} ${cname(v.target)}`, W0 / 2, 1170);
+  g.font = '28px sans-serif'; g.fillStyle = '#8ff0c8'; g.fillText('🔒 ' + tr('priv_short'), W0 / 2, 1240);
+  g.font = '24px "Orbitron", sans-serif'; g.fillStyle = 'rgba(255,255,255,.6)'; g.fillText(pageUrl().replace(/^https?:\/\//, ''), W0 / 2, 1300);
+  return new Promise((res) => c.toBlob(res, 'image/png'));
+}
+async function shareCard(v) {
+  const text = tr('share_text', { c: cname(v.target), t: tierFor(v.psl, v.sex).name, p: nf(v.psl, 1) });
+  try {
+    const blob = await makeCard(v);
+    const file = new File([blob], 'world-mog-battle.png', { type: 'image/png' });
+    if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], text: `${text} ${pageUrl()}` }); return; }
+    const a = el('a', { href: URL.createObjectURL(blob), download: 'world-mog-battle.png' }); document.body.append(a); a.click(); a.remove();
+    toast('✓');
+  } catch (e) { if (e?.name !== 'AbortError') shareText(text); }
+}
+window.__card = makeCard; // para pruebas
 
 let toastTimer = 0;
 function toast(msg) { const tb = $('#toast'); tb.textContent = msg; tb.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { tb.hidden = true; }, 3600); }
@@ -524,6 +632,29 @@ function guessCountry() {
   return 'ES';
 }
 
+// ---------- buscador ----------
+const fold = (x) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function setupSearch() {
+  const q = $('#q'), list = $('#q-list');
+  let hits = [], idx = 0;
+  const go = (code) => { q.value = ''; list.hidden = true; q.blur(); const k = W_BY[code]; if (k) animateView({ x: k.x - 60, y: k.y - 40, w: 120, h: 80 }, 600); openCountry(code); };
+  const draw = () => { list.replaceChildren(...hits.map((c, i) => el('li', { class: i === idx ? 'on' : '', onpointerdown: (e) => { e.preventDefault(); go(c); } }, el('span', { class: 'fl' }, flag(c)), cname(c)))); list.hidden = !hits.length; };
+  q.addEventListener('input', () => {
+    const v = fold(q.value.trim());
+    hits = v ? S.world.countries.map((k) => k.c).filter((c) => fold(cname(c)).includes(v) || c.toLowerCase() === v)
+      .sort((a, b) => fold(cname(a)).indexOf(v) - fold(cname(b)).indexOf(v)).slice(0, 6) : [];
+    idx = 0; draw();
+  });
+  q.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown') { idx = Math.min(hits.length - 1, idx + 1); draw(); e.preventDefault(); }
+    else if (e.key === 'ArrowUp') { idx = Math.max(0, idx - 1); draw(); e.preventDefault(); }
+    else if (e.key === 'Enter' && hits[idx]) go(hits[idx]);
+    else if (e.key === 'Escape') { list.hidden = true; q.blur(); }
+  });
+  q.addEventListener('blur', () => setTimeout(() => { list.hidden = true; }, 150));
+  q.addEventListener('pointerdown', (e) => e.stopPropagation());
+}
+
 // ---------- arranque ----------
 async function init() {
   let saved = null;
@@ -538,6 +669,7 @@ async function init() {
   S.me = guessCountry();
   buildMap();
   if (S.be.demo) setupDemo();
+  setupSearch();
   renderAll();
   $('#btn-lang').onclick = openLangs;
   $('#mog-now').onclick = () => startFlow();

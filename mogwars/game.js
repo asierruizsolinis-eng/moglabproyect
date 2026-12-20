@@ -3,7 +3,7 @@
 export const CONFIG = {
   FALL_HOURS: [9, 21], // caídas cada 12 h (hora de Madrid)
   TZ: 'Europe/Madrid',
-  INIT_MIN: 3, INIT_MAX: 4, // PSL inicial sorteado (provisional)
+  INIT_MIN: 2.6, INIT_MAX: 3.6, // PSL inicial sorteado (provisional)
   REAL_FROM: 2, // con 2 jugadores ya cuenta la media real
   FIRM_FROM: 10, // a partir de 10 deja de ser provisional
 };
@@ -26,7 +26,7 @@ export function rng(seed) {
 }
 const hash = (s) => { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
 
-/** PSL inicial de un país: sorteo uniforme entre 3 y 4, distinto en cada temporada. */
+/** PSL inicial de un país: sorteo uniforme entre 2,6 y 3,6, distinto en cada temporada. */
 export function initialPsl(seed, code) {
   const r = rng(hash(code) ^ seed)();
   return Math.round((CONFIG.INIT_MIN + r * (CONFIG.INIT_MAX - CONFIG.INIT_MIN)) * 100) / 100;
@@ -36,6 +36,16 @@ export function initialPsl(seed, code) {
 export function defenseOf(c) {
   if (c.n >= CONFIG.REAL_FROM) return { psl: c.sum / c.n, real: true, prov: c.n < CONFIG.FIRM_FROM };
   return { psl: c.init, real: false, prov: true };
+}
+/**
+ * Notas por zona provisionales de un país sin jugadores: aleatorias (con semilla de temporada),
+ * en línea con su PSL inicial sorteado. Se marcan siempre como provisionales y aleatorias.
+ */
+export function provisionalZones(st, code) {
+  const c = st.countries[code];
+  const r = rng(hash(code + ':z') ^ st.seed);
+  const base = 5.8 + (c.init - CONFIG.INIT_MIN) * 2;
+  return REGIONS6.map(() => Math.round(Math.min(9.6, Math.max(4.5, base + (r() - 0.5) * 2.6)) * 10) / 10);
 }
 export const power = (psl) => 2 ** (psl - 4);
 export const damageOf = (psl) => Math.round(2 ** (psl - 4) * 100) / 100;
@@ -105,6 +115,25 @@ export function applyVote(st, v) {
   const tgt = st.countries[v.target];
   if (tgt && tgt.alive) {
     addHit(tgt, c.alive ? c.code : c.owner, damageOf(v.psl));
+  }
+}
+
+/** Quita la aportación anterior de un jugador (su nota nueva sustituye a la vieja en la media). */
+export function removeVote(st, v) {
+  const c = st.countries[v.country];
+  if (!c || c.n <= 0) return;
+  c.n -= 1; c.sum -= v.psl;
+  v.regions.forEach((x, i) => { c.feat[i] -= x; });
+  if (v.face) {
+    const keys = [v.sex];
+    if (v.eth) keys.push(`${v.sex}:${v.eth}`);
+    for (const key of keys) {
+      const g = c.faces[key];
+      if (!g) continue;
+      g.n -= 1;
+      for (let i = 0; i < v.face.length; i++) g.sum[i] -= v.face[i];
+      if (g.n <= 0) delete c.faces[key];
+    }
   }
 }
 

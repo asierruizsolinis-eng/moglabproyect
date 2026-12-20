@@ -3,78 +3,112 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Mog Wars</title>
-  <meta name="description" content="Mog Wars: a world map battle where your selfie's PSL score attacks other countries. Every 12 hours the weakest country falls.">
-  <meta name="theme-color" content="#07080f">
+  <title>World Mog Battle</title>
+  <meta name="description" content="World Mog Battle: a world map battle where your selfie's PSL score attacks other countries. Every 12 hours the weakest country falls. Photos are never stored.">
+  <meta name="theme-color" content="#05060d">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Mog Wars">
-  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-  <link rel="icon" type="image/png" href="../icon-192.png">
+  <meta name="apple-mobile-web-app-title" content="World Mog Battle">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/svg+xml" href="icons/logo.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="preload" href="fonts/orbitron.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/russo.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="bg"></div>
+  <div class="bg"><i class="orb o1"></i><i class="orb o2"></i><i class="orb o3"></i></div>
 
   <header class="top">
     <div class="brand">
-      <img src="../icons/icon128.png" alt="">
-      <div><h1>MOG <span>WARS</span></h1><p data-t="tagline"></p></div>
+      <div class="logo"><img src="icons/logo.svg" alt=""></div>
+      <div><h1><small>WORLD</small>MOG<span>BATTLE</span></h1><p data-t="tagline"></p></div>
     </div>
-    <button id="btn-lang" class="chip"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></g></svg><b id="lang-code">ES</b></button>
+    <button id="btn-lang" class="chip" aria-label="Language"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></g></svg><b id="lang-code">ES</b></button>
   </header>
 
   <div id="demo-bar" class="demo-bar" hidden><i></i><span data-t="demo_banner"></span></div>
 
+  <div class="ticker" aria-hidden="true"><span class="live"><i></i><b data-t="live"></b></span><div class="tk-mask"><div id="ticker" class="tk-track"></div></div></div>
+
   <main>
     <section class="map-card">
-      <svg id="map" role="img" aria-label="Mapa"></svg>
+      <svg id="map" role="img" aria-label="Map"></svg>
+      <div class="radar"></div>
+      <div class="map-top">
+        <div class="search"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></g></svg><input id="q" type="search" autocomplete="off" enterkeyhint="search"><ul id="q-list" hidden></ul></div>
+        <span id="at-war" class="war-chip"></span>
+      </div>
       <div class="map-ctrl">
         <button id="zin" aria-label="Zoom +">+</button><button id="zout" aria-label="Zoom −">−</button><button id="zfit" aria-label="Reset">⤢</button>
       </div>
-      <div class="map-legend"><i class="lg-safe"></i><i class="lg-mid"></i><i class="lg-hot"></i><span data-t="danger"></span></div>
+      <div class="map-legend"><i class="lg"></i><span data-t="danger"></span></div>
     </section>
 
-    <section class="clock">
-      <div class="clock-l"><small id="clock-label" data-t="next_fall"></small><div id="clock" class="digits">--:--:--</div></div>
-      <div class="clock-r"><b id="left"></b><small id="day"></small></div>
+    <section id="clock-box" class="clock">
+      <div class="clock-head"><small id="clock-label" data-t="next_fall"></small><span id="day" class="season"></span></div>
+      <div id="clock" class="blocks">
+        <div><b id="ch">--</b><small data-t="t_h"></small></div><i>:</i>
+        <div><b id="cm">--</b><small data-t="t_m"></small></div><i>:</i>
+        <div><b id="cs">--</b><small data-t="t_s"></small></div>
+      </div>
+      <div id="clock-msg" class="clock-msg" hidden></div>
+      <div class="clock-bar"><i id="clock-bar"></i></div>
+      <div class="clock-foot"><b id="left"></b></div>
     </section>
+
+    <section id="mine" class="mine"></section>
 
     <section class="duo">
-      <div class="panel hot"><h3><span>🔻</span><b data-t="losing"></b></h3><ol id="losing"></ol></div>
-      <div class="panel cool"><h3><span>👑</span><b data-t="moggers"></b></h3><ol id="moggers"></ol></div>
+      <div class="panel hot"><h3><span class="ic">🔻</span><b data-t="losing"></b></h3><ol id="losing"></ol></div>
+      <div class="panel cool"><h3><span class="ic">👑</span><b data-t="moggers"></b></h3><ol id="moggers"></ol></div>
     </section>
 
-    <section id="mine" class="panel mine"></section>
+    <section class="steps">
+      <div><span>📸</span><b data-t="step1"></b></div>
+      <div><span>⚔️</span><b data-t="step2"></b></div>
+      <div><span>☠️</span><b data-t="step3"></b></div>
+    </section>
+
+    <section class="privacy-card">
+      <div class="lock">🔒</div>
+      <div>
+        <h3 data-t="priv_title"></h3>
+        <ul><li data-t="priv_1"></li><li data-t="priv_2"></li><li data-t="priv_3"></li></ul>
+        <p data-t="privacy"></p>
+      </div>
+    </section>
 
     <section class="panel">
-      <h3><span>☠</span><b data-t="feed"></b></h3>
+      <h3><span class="ic">☠</span><b data-t="feed"></b></h3>
       <ul id="feed" class="feed"></ul>
     </section>
 
     <details class="panel how">
-      <summary><span>ⓘ</span><b data-t="how"></b></summary>
-      <ol><li data-t="how1"></li><li data-t="how2"></li><li data-t="how3"></li><li data-t="how4"></li></ol>
+      <summary><span class="ic">ⓘ</span><b data-t="how"></b></summary>
+      <ol><li data-t="how1"></li><li data-t="how2"></li><li data-t="how3"></li><li data-t="how4"></li><li data-t="how5"></li></ol>
     </details>
 
     <section id="demo-tools" class="panel demo-tools" hidden>
-      <h3><span>🧪</span><b data-t="demo_tools"></b></h3>
+      <h3><span class="ic">🧪</span><b data-t="demo_tools"></b></h3>
       <label><span data-t="demo_country"></span><select id="demo-country"></select></label>
       <div class="row"><button id="demo-fall" class="btn ghost" data-t="demo_fall"></button><button id="demo-revote" class="btn ghost" data-t="demo_revote"></button><button id="demo-reset" class="btn ghost" data-t="demo_reset"></button></div>
     </section>
-
-    <p class="privacy">🔒 <span data-t="privacy"></span></p>
   </main>
 
-  <div class="cta"><button id="mog-now" class="mog-btn"><span class="pulse"></span><b data-t="mog_now"></b></button><p id="cta-sub"></p></div>
+  <div class="cta">
+    <button id="mog-now" class="mog-btn"><span class="pulse"></span><b data-t="mog_now"></b></button>
+    <p id="cta-sub"></p>
+    <p class="cta-priv">🔒 <span data-t="priv_short"></span></p>
+  </div>
 
   <!-- Ficha de país -->
   <div id="sheet" class="sheet" hidden><div class="sheet-bg" data-close></div><div class="sheet-card" id="sheet-card"></div></div>
 
   <!-- Flujo del selfie -->
   <div id="flow" class="flow" hidden>
-    <div class="flow-top"><button class="chip" id="flow-close" aria-label="Cerrar">✕</button><b id="flow-title"></b><span></span></div>
+    <div class="flow-top"><button class="chip" id="flow-close" aria-label="Close">✕</button><b id="flow-title"></b><span></span></div>
     <div id="flow-body" class="flow-body"></div>
   </div>
 

@@ -1,66 +1,58 @@
-// Dibuja una cara media en 3D (WebGL) como un busto esculpido con luz de estudio que gira despacio.
+// Dibuja una cara media en 3D (WebGL) como un escáner holográfico: superficie translúcida con
+// relieve (oclusión ambiental), malla, nube de puntos, ojos con iris luminoso y un barrido de luz.
 // pts: Float32Array(478*3) normalizada (x a la derecha de la imagen, y hacia abajo, z negativa hacia la cámara).
-//
-// Para que se vea realista con solo 478 puntos:
-//  - la malla se subdivide dos veces (teselado de Phong: curva suave sin mover los puntos medidos)
-//  - oclusión ambiental calculada lanzando rayos (cuencas de los ojos, aletas de la nariz, comisuras)
-//  - ojos con esclerótica, iris con estrías, pupila, sombra del párpado y brillo
-//  - luz principal, de relleno, cenital y de contorno, con difusión suave tipo piel y brillo especular
+// Modo «misterio» (país sin jugadores): la misma cara neutra, oscura y con interferencias.
 
 const VS = `
 attribute vec3 p; attribute vec3 n; attribute vec3 k; attribute vec2 a; attribute vec2 e;
-uniform mat3 R; uniform float s; uniform float zoff;
-varying vec3 vn; varying vec3 vk; varying vec2 va; varying vec2 ve;
+uniform mat3 R; uniform float s; uniform float zoff; uniform float time; uniform float myst; uniform float ps;
+varying vec3 vn; varying vec3 vk; varying vec2 va; varying vec2 ve; varying vec3 vq;
 void main(){
-  vec3 q = R * p; vn = R * n; vk = k; va = a; ve = e;
+  vec3 q = R * p;
+  float g = step(0.93, fract(time * 0.37)) * myst;                 // interferencia ocasional
+  q.x += g * sin(q.y * 60.0 + time * 40.0) * 0.03;
+  vn = R * n; vk = k; va = a; ve = e; vq = p;
   gl_Position = vec4(q.x*s, q.y*s, -q.z*0.25 + zoff, 1.0);
+  gl_PointSize = ps;
 }`;
 const FS = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
 precision mediump float;
-varying vec3 vn; varying vec3 vk; varying vec2 va; varying vec2 ve;
-uniform vec3 base; uniform vec3 rim; uniform float mode; uniform float irisR;
-vec3 tone(vec3 c){ return vec3(1.0) - exp(-c * 1.25); }
+#endif
+varying vec3 vn; varying vec3 vk; varying vec2 va; varying vec2 ve; varying vec3 vq;
+uniform vec3 c1; uniform vec3 c2; uniform float mode; uniform float irisR; uniform float time; uniform float myst;
 void main(){
-  vec3 V = vec3(0.0, 0.0, 1.0);
-  if (mode > 1.5) {                       // interior de la boca
-    gl_FragColor = vec4(vec3(0.10, 0.035, 0.04), 1.0); return;
+  float band = fract(time * 0.18) * 3.2 - 1.6;                     // barrido vertical
+  float scan = smoothstep(0.09, 0.0, abs(vq.y + band)) * (1.0 - myst * 0.7);
+  float lines = 0.75 + 0.25 * sin(gl_FragCoord.y * 1.7);           // líneas de pantalla
+  float dim = 1.0 - myst * 0.45;
+  if (mode > 3.5) {                                                  // puntos
+    float r = length(gl_PointCoord - 0.5);
+    if (r > 0.5) discard;
+    gl_FragColor = vec4(mix(c2, vec3(1.0), 0.4) * dim, (1.0 - r * 2.0) * (0.85 + scan));
+    return;
   }
-  if (mode > 0.5) {                       // ojo
+  if (mode > 2.5) { gl_FragColor = vec4(c2 * dim, (0.3 + scan * 0.9) * lines); return; }   // malla
+  if (mode > 1.5) { gl_FragColor = vec4(0.0, 0.0, 0.0, 0.0); return; }                       // boca
+  if (mode > 0.5) {                                                  // ojo
     float d = length(ve) / irisR;
+    float ring = smoothstep(0.7, 0.95, d) * smoothstep(1.08, 0.95, d) * 0.8;
     float ang = atan(ve.y, ve.x);
-    vec3 sclera = vec3(0.93, 0.91, 0.89) * (0.8 + 0.2 * smoothstep(1.0, 3.2, d));
-    vec3 iris = vec3(0.30, 0.24, 0.20) * (0.8 + 0.2 * sin(ang * 31.0) * sin(ang * 7.0 + d * 9.0));
-    iris *= mix(0.55, 1.0, smoothstep(1.0, 0.72, d));            // anillo limbal más oscuro
-    iris = mix(iris, iris * 1.45, smoothstep(0.75, 0.45, d) * 0.6);
-    vec3 col = mix(iris, sclera, smoothstep(0.96, 1.06, d));
-    col = mix(vec3(0.02), col, smoothstep(0.36, 0.44, d));       // pupila
-    float lid = smoothstep(0.2, 1.4, ve.y / irisR);              // sombra del párpado superior
-    col *= 1.0 - lid * 0.55;
-    vec2 hl = ve / irisR - vec2(-0.32, 0.36);
-    col += vec3(1.0) * smoothstep(0.17, 0.06, length(hl)) * 0.9; // brillo
-    gl_FragColor = vec4(tone(col * 1.25), 1.0); return;
+    float iris = smoothstep(1.0, 0.45, d) * (0.6 + 0.4 * sin(ang * 24.0));
+    vec3 col = c2 * (ring * 1.6 + iris * 0.5) + vec3(1.0) * smoothstep(0.16, 0.05, length(ve / irisR - vec2(-0.3, 0.32)));
+    col *= 1.0 - smoothstep(0.42, 0.34, d) * 0.9;                    // pupila
+    gl_FragColor = vec4(col * dim, (0.25 + ring + iris * 0.6) * dim); return;
   }
   vec3 N = normalize(vn);
-  vec3 alb = base * vk;
-  float ao = mix(0.22, 1.0, va.x * va.x);
-  vec3 L1 = normalize(vec3(-0.5, 0.55, 0.8));   // principal
-  vec3 L2 = normalize(vec3(0.85, 0.05, 0.45));  // relleno
-  vec3 L3 = normalize(vec3(0.0, 1.0, 0.15));    // cenital
-  float w = 0.4;                                 // difusión envolvente (piel)
-  float d0 = max(dot(N, L1), 0.0);
-  float d1 = max((dot(N, L1) + w) / (1.0 + w), 0.0);
-  float d2 = max(dot(N, L2), 0.0);
-  float d3 = max(dot(N, L3), 0.0);
-  vec3 sss = vec3(1.0, 0.55, 0.45) * max(d1 - d0, 0.0) * 0.35;   // borde de sombra cálido
-  vec3 light = vec3(1.0, 0.97, 0.93) * d1 * 1.05 + vec3(0.75, 0.8, 1.0) * d2 * 0.32 + vec3(0.9) * d3 * 0.18 + 0.16;
-  vec3 col = alb * (light + sss) * ao * mix(1.0, 0.5, smoothstep(-0.25, -0.75, N.y)); // lo que mira hacia abajo queda en sombra
-  vec3 H = normalize(L1 + V);
-  float nh = max(dot(N, H), 0.0);
-  col += vec3(pow(nh, 42.0) * 0.16 + pow(nh, 9.0) * 0.04) * va.x * va.x * smoothstep(-0.2, 0.3, N.y + 0.25);
-  float fr = pow(1.0 - max(N.z, 0.0), 3.0) * smoothstep(0.15, 0.7, abs(N.x)); // solo en el perfil
-  col += rim * fr * 0.5;
-  float fade = 1.0 - smoothstep(0.05, 0.95, va.y);          // el borde de la máscara se funde con el fondo
-  gl_FragColor = vec4(tone(col * 1.15), fade);
+  float ao = va.x * va.x;
+  float dif = max(dot(N, normalize(vec3(-0.4, 0.5, 0.8))), 0.0);
+  float fr = pow(1.0 - max(N.z, 0.0), 2.2);
+  vec3 col = c1 * (0.35 + dif * 1.25) * mix(0.3, 1.0, ao) + c2 * fr * 1.5 + c2 * scan * 1.1;
+  col *= vk;
+  float fade = 1.0 - smoothstep(0.05, 0.95, va.y);
+  gl_FragColor = vec4(col * lines * dim, (0.7 + fr * 0.3 + scan * 0.3) * fade);
 }`;
 
 function compile(gl, type, src) {
@@ -194,17 +186,19 @@ export function faceView(canvas, mesh) {
   const prog = gl.createProgram();
   gl.attachShader(prog, compile(gl, gl.VERTEX_SHADER, VS));
   gl.attachShader(prog, compile(gl, gl.FRAGMENT_SHADER, FS));
-  gl.linkProgram(prog); gl.useProgram(prog);
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { console.warn(gl.getProgramInfoLog(prog)); return { set() {}, stop() {}, ok: false }; }
+  gl.useProgram(prog);
   const loc = (n) => gl.getAttribLocation(prog, n);
   const u = (n) => gl.getUniformLocation(prog, n);
   const buf = { p: gl.createBuffer(), n: gl.createBuffer(), k: gl.createBuffer(), a: gl.createBuffer(), e: gl.createBuffer() };
-  const bufI = gl.createBuffer();
+  const bufI = gl.createBuffer(), bufL = gl.createBuffer();
   const N = 478;
-  // tono por vértice (multiplica al color base): labios algo más rosados y oscuros, cejas oscuras
+  // tono por vértice: labios y cejas algo más marcados
   const kind = new Float32Array(N * 3).fill(1);
   const tint = (list, c) => { for (const i of list) kind.set(c, i * 3); };
-  tint(mesh.feats.lips, [0.86, 0.6, 0.6]);
-  tint(mesh.feats.brows, [0.42, 0.38, 0.36]);
+  tint(mesh.feats.lips, [1.25, 0.85, 1.15]);
+  tint(mesh.feats.brows, [1.35, 1.35, 1.45]);
   // centro del iris de cada vértice del contorno de los ojos (según los abanicos de relleno)
   const eyeC = new Int16Array(N).fill(-1);
   const E = mesh.fills.eyes;
@@ -212,11 +206,18 @@ export function faceView(canvas, mesh) {
   // vértices del contorno exterior de la cara (se difuminan)
   const edge = new Float32Array(N);
   for (const i of mesh.feats.oval) edge[i] = 1;
-  gl.enable(gl.DEPTH_TEST);
-  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-  let raf = 0, has = false, nSkin = 0, nEyes = 0, nMouth = 0, irisR = 0.1;
+  // aristas de la malla base (para dibujar el alambre)
+  const es = new Set(), lines = [];
+  const T0 = mesh.tri;
+  for (let j = 0; j < T0.length; j += 3) for (const [x, y] of [[T0[j], T0[j + 1]], [T0[j + 1], T0[j + 2]], [T0[j + 2], T0[j]]]) {
+    const kk = x < y ? x * 1000 + y : y * 1000 + x;
+    if (!es.has(kk)) { es.add(kk); lines.push(x, y); }
+  }
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bufL); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(lines), gl.STATIC_DRAW);
+  gl.enable(gl.BLEND);
+  let raf = 0, has = false, nSkin = 0, nEyes = 0, irisR = 0.1, myst = 0;
   const t0 = performance.now();
-  let base = [0.84, 0.8, 0.76], rim = [0.45, 0.35, 1.0];
+  let c1 = [0.42, 0.36, 0.95], c2 = [0.35, 0.85, 1.0];
 
   function upload(src) {
     // a coordenadas de pantalla: x derecha, y arriba, z hacia el observador; centrado
@@ -225,11 +226,9 @@ export function faceView(canvas, mesh) {
     for (let i = 0; i < N; i++) cy += src[i * 3 + 1];
     cy /= N;
     for (let i = 0; i < N; i++) { P[i * 3] = src[i * 3]; P[i * 3 + 1] = -(src[i * 3 + 1] - cy); P[i * 3 + 2] = -src[i * 3 + 2]; }
-    // oclusión en la malla base (rápido) y se interpola al subdividir
     const ao = ambientOcclusion(P, mesh.tri, normalsOf(P, mesh.tri, N), N);
     const ao0 = new Float32Array(N * 2);
     for (let i = 0; i < N; i++) { ao0[i * 2] = ao[i]; ao0[i * 2 + 1] = edge[i]; }
-    // desplazamiento respecto al centro del iris (solo ojos)
     const e0 = new Float32Array(N * 2);
     for (let i = 0; i < N; i++) if (eyeC[i] >= 0) { e0[i * 2] = P[i * 3] - P[eyeC[i] * 3]; e0[i * 2 + 1] = P[i * 3 + 1] - P[eyeC[i] * 3 + 1]; }
     const ir = (c, ring) => ring.reduce((s, j) => s + Math.hypot(P[j * 3] - P[c * 3], P[j * 3 + 1] - P[c * 3 + 1]), 0) / ring.length;
@@ -240,8 +239,8 @@ export function faceView(canvas, mesh) {
     const nrm = normalsOf(g.P, g.T, nv);
     const put = (b, data) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW); };
     put(buf.p, g.P); put(buf.n, nrm); put(buf.k, g.A[0]); put(buf.a, g.A[1]); put(buf.e, g.A[2]);
-    const idx = new Uint16Array([...g.T, ...mesh.fills.eyes, ...mesh.fills.mouth]);
-    nSkin = g.T.length; nEyes = mesh.fills.eyes.length; nMouth = mesh.fills.mouth.length;
+    const idx = new Uint16Array([...g.T, ...mesh.fills.eyes]);
+    nSkin = g.T.length; nEyes = mesh.fills.eyes.length;
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bufI); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.DYNAMIC_DRAW);
     has = true;
   }
@@ -255,30 +254,47 @@ export function faceView(canvas, mesh) {
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     if (has) {
-      const a = Math.sin((now - t0) / 2600) * 0.42; // gira de un lado a otro
+      const t = (now - t0) / 1000;
+      const a = Math.sin(t / 2.6) * 0.5; // gira de un lado a otro
       const c = Math.cos(a), s = Math.sin(a);
       gl.uniformMatrix3fv(u('R'), false, new Float32Array([c, 0, -s, 0, 1, 0, s, 0, c]));
-      gl.uniform3fv(u('base'), base); gl.uniform3fv(u('rim'), rim);
-      gl.uniform1f(u('irisR'), irisR);
+      gl.uniform3fv(u('c1'), c1); gl.uniform3fv(u('c2'), c2);
+      gl.uniform1f(u('irisR'), irisR); gl.uniform1f(u('time'), t); gl.uniform1f(u('myst'), myst);
       const asp = w / h;
       gl.uniform1f(u('s'), asp >= 1 ? 0.82 / asp : 0.82);
+      gl.uniform1f(u('ps'), 2.2 * dpr);
       attr('p', buf.p, 3); attr('n', buf.n, 3); attr('k', buf.k, 3); attr('a', buf.a, 2); attr('e', buf.e, 2);
+      // superficie: primero escribe profundidad sin color, luego se pinta solo la capa delantera
+      gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bufI);
-      gl.uniform1f(u('mode'), 0); gl.uniform1f(u('zoff'), 0);
+      gl.uniform1f(u('zoff'), 0);
+      gl.colorMask(false, false, false, false);
+      gl.uniform1f(u('mode'), 0); gl.drawElements(gl.TRIANGLES, nSkin, gl.UNSIGNED_SHORT, 0);
+      gl.colorMask(true, true, true, true);
       gl.drawElements(gl.TRIANGLES, nSkin, gl.UNSIGNED_SHORT, 0);
-      // ojos y boca un poco por detrás de la piel
-      gl.uniform1f(u('zoff'), 0.008);
-      gl.uniform1f(u('mode'), 1);
-      gl.drawElements(gl.TRIANGLES, nEyes, gl.UNSIGNED_SHORT, nSkin * 2);
-      gl.uniform1f(u('mode'), 2);
-      gl.drawElements(gl.TRIANGLES, nMouth, gl.UNSIGNED_SHORT, (nSkin + nEyes) * 2);
+      // capas de luz (aditivas): ojos, malla y puntos
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+      gl.depthMask(false);
+      gl.uniform1f(u('zoff'), 0.004);
+      gl.uniform1f(u('mode'), 1); gl.drawElements(gl.TRIANGLES, nEyes, gl.UNSIGNED_SHORT, nSkin * 2);
+      gl.uniform1f(u('zoff'), -0.003);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bufL);
+      gl.uniform1f(u('mode'), 3); gl.drawElements(gl.LINES, lines.length, gl.UNSIGNED_SHORT, 0);
+      gl.uniform1f(u('mode'), 4); gl.drawArrays(gl.POINTS, 0, 468);
+      gl.depthMask(true);
     }
     raf = requestAnimationFrame(frame);
   }
   raf = requestAnimationFrame(frame);
   return {
     ok: true,
-    set(pts, opts = {}) { if (opts.base) base = opts.base; if (opts.rim) rim = opts.rim; if (pts) upload(pts); },
+    /** opts: {c1, c2} colores; {mystery:true} cara sin datos */
+    set(pts, opts = {}) {
+      if (opts.c1) c1 = opts.c1; if (opts.c2) c2 = opts.c2;
+      if ('mystery' in opts) myst = opts.mystery ? 1 : 0;
+      if (pts) upload(pts);
+    },
     stop() { cancelAnimationFrame(raf); },
   };
 }

@@ -1,0 +1,6 @@
+Fuentes incluidas (SIL Open Font License 1.1, https://openfontlicense.org):
+
+- Orbitron — Copyright 2018 The Orbitron Project Authors (https://github.com/theleagueof/orbitron)
+- Russo One — Copyright 2011 Jovanny Lemonad (jovanny.ru)
+
+Se sirven sin modificar, en formato woff2, tal como las distribuye Google Fonts.

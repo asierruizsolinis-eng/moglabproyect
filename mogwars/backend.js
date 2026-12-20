@@ -2,12 +2,12 @@
 //  - DemoBackend: todo en este móvil (localStorage). Los ataques de otros países son simulados.
 //  - LiveBackend: servidor real (Cloudflare). Se conecta antes del lanzamiento; hasta entonces
 //    la web muestra «Próximamente» y el contador no corre.
-import { newSeason, applyVote, resolveFall, nextFall, alive, damageOf, rng, addHit } from './game.js';
+import { newSeason, applyVote, removeVote, resolveFall, nextFall, alive, damageOf, rng, addHit } from './game.js';
 
 export const MODE = 'demo'; // 'demo' | 'live'
 export const LIVE = { api: '', seasonStart: null }; // fecha de inicio (ms) que decide el dueño
 
-const KEY = 'mogwars-demo-v2';
+const KEY = 'mogwars-demo-v3';
 
 export class DemoBackend {
   constructor(world) { this.world = world; this.demo = true; }
@@ -70,15 +70,19 @@ export class DemoBackend {
     return ev;
   }
 
-  canVote() { return !this.me.voted; }
+  /** Un ataque por ronda: se puede volver a atacar después de cada caída (cada 12 h). */
+  canVote() { return !this.me.voted || this.me.voted.t < this.st.lastFall; }
   async vote(v) {
+    // la nota nueva sustituye a la anterior en la media del país (una persona = un voto en la media)
+    if (this.me.contrib) removeVote(this.st, this.me.contrib);
     applyVote(this.st, v);
-    this.me.voted = { country: v.country, target: v.target, psl: v.psl, sex: v.sex, t: Date.now() };
+    this.me.contrib = { country: v.country, psl: v.psl, regions: v.regions, face: v.face, sex: v.sex, eth: v.eth };
+    this.me.voted = { country: v.country, target: v.target, psl: v.psl, sex: v.sex, regions: v.regions, t: Date.now() };
     this.save();
     return { ok: true };
   }
   /** Solo demo: permite volver a votar para probar. */
-  clearVote() { this.me.voted = null; this.save(); }
+  clearVote() { if (this.me.voted) this.me.voted.t = 0; this.save(); }
 }
 
 /** Servidor real: aún sin conectar (se hace al lanzar). */
