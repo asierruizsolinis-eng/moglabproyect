@@ -1,0 +1,38 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Ad</title>
+<style>
+  html, body { margin: 0; padding: 0; background: transparent; color: #e5e7ff; font: 14px/1.4 system-ui, sans-serif; overflow: hidden; }
+  a { color: #c7d2fe; }
+  #slot { display: flex; justify-content: center; }
+</style>
+</head>
+<body>
+<div id="slot"></div>
+<script>
+  // Anuncio de Adsterra aislado: esta página se carga desde otro subdominio (ads.worldmogbattle.pages.dev),
+  // así que no tiene acceso al juego, ni a la cámara ni a la foto. Solo comunica su altura a la página.
+  const UNITS = {
+    native: { src: 'https://bauval.org/21/3a716f1e96bd5eb6fe8b30bb62790add', container: 'container-3a716f1e96bd5eb6fe8b30bb62790add' },
+    banner: { src: 'https://bauval.org/22/e723e4b02603fa8551e76b8f3c7b7cd1', opts: { key: 'e723e4b02603fa8551e76b8f3c7b7cd1', format: 'iframe', height: 250, width: 300, params: {} } },
+  };
+  const u = UNITS[new URLSearchParams(location.search).get('u')];
+  const slot = document.getElementById('slot');
+  if (u) {
+    if (u.container) { const d = document.createElement('div'); d.id = u.container; slot.appendChild(d); }
+    if (u.opts) window.atOptions = u.opts;
+    const s = document.createElement('script');
+    s.async = true; s.setAttribute('data-cfasync', 'false'); s.src = u.src;
+    slot.appendChild(s);
+  }
+  const report = () => parent.postMessage({ wmbAd: true, h: Math.ceil(document.documentElement.scrollHeight) }, '*');
+  new ResizeObserver(report).observe(document.body);
+  setInterval(report, 1500);
+  report();
+</script>
+</body>
+</html>

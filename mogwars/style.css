@@ -357,3 +357,13 @@ main { max-width: 760px; margin: 0 auto; padding: 0 12px; display: grid; gap: 14
 .lang-head small { display: block; margin-top: 8px; color: var(--muted); font-size: 12.5px; line-height: 1.4; }
 #langs.first .sheet-card { animation: pop .35s cubic-bezier(.2, 1.4, .4, 1); }
 @keyframes pop { from { transform: translateY(30px) scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* anuncios: quietos, dentro de la página, con la etiqueta «Publicidad» */
+.ad-slot { text-align: center; }
+.ad-slot iframe { display: block; width: 100%; max-width: 100%; border: 0; background: transparent; margin: 0 auto; }
+.ad-slot[data-ad="banner"] iframe { width: 300px; }
+.ad-slot .ad-label { display: block; font-size: 10.5px; letter-spacing: 1.5px; text-transform: uppercase; color: rgba(229, 231, 255, .38); margin: 0 0 6px; }
+.ad-slot.empty .ad-label { display: none; }
+#flow .ad-slot { margin-top: 18px; }
+.ad-consent { padding: 14px 16px; border-radius: 18px; background: rgba(255, 255, 255, .04); border: 1px dashed rgba(255, 255, 255, .16); }
+.ad-consent p { margin: 0 0 10px; font-size: 13px; color: var(--muted); }

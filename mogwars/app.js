@@ -483,7 +483,7 @@ function preview(canvas, preTarget, mirrored) {
 }
 async function analyze(canvas, preTarget) {
   const status = el('p', { class: 'hint' }, tr('analyzing'));
-  flowView(tr('analyzing'), el('div', { class: 'loader' }), status);
+  flowView(tr('analyzing'), el('div', { class: 'loader' }), status, adSlot('banner'));
   let res;
   // Tope de tiempo: si el móvil se queda sin memoria o el modelo no carga, mejor avisar que dejar el cargador girando.
   const slow = new Promise((r) => setTimeout(() => r({ error: 'fail' }), 60000));
@@ -548,7 +548,7 @@ function result(face, preTarget) {
   };
   const shareBtn = el('button', { class: 'btn ghost block', onclick: () => shareCard({ psl: r.psl, sex, regions: regionScores(r), target }) }, '↗ ' + tr('share_analysis'));
   flowView(tr('your_psl'), el('div', { class: 'priv-banner' }, '🗑️ ' + tr('priv_deleted')), head, el('div', { style: 'text-align:center' }, sexSeg), el('div', { class: 'panel' }, el('h3', {}, tr('zones')), zones), ethBox,
-    el('h3', { style: 'margin:4px 0 0' }, '🎯 ' + tr('target')), list, el('div', { class: 'res-actions' }, go, shareBtn), el('p', { class: 'again-note' }, '🔁 ' + tr('again_12h')));
+    adSlot('native'), el('h3', { style: 'margin:4px 0 0' }, '🎯 ' + tr('target')), list, el('div', { class: 'res-actions' }, go, shareBtn), el('p', { class: 'again-note' }, '🔁 ' + tr('again_12h')));
 }
 
 const pageUrl = () => location.href.split('#')[0].split('?')[0];
@@ -683,6 +683,45 @@ function setupSearch() {
   q.addEventListener('pointerdown', (e) => e.stopPropagation());
 }
 
+// ---------- anuncios (Adsterra), solo en la web real ----------
+// Cada anuncio va en un iframe aislado (otro subdominio, sin acceso a la página): no puede ver el juego,
+// la cámara ni la foto. Solo banners quietos: nada que abra pestañas o tape la pantalla.
+// En Europa (UE, EEE, Reino Unido, Suiza) se piden permiso antes, por las cookies de los anunciantes.
+const EEA = new Set('AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE IS LI NO GB CH'.split(' '));
+// El iframe se sirve desde otro subdominio: el navegador le impide leer nada de esta página.
+const AD_ORIGIN = 'https://ads.worldmogbattle.pages.dev';
+const adConsent = () => { try { return localStorage.getItem('wmb-ads'); } catch { return null; } };
+const adsEnabled = () => !S.be?.demo || /[?&]ads\b/.test(location.search);
+function fillAd(box) {
+  const kind = box.dataset.ad;
+  const c = adConsent();
+  if (!adsEnabled() || c === 'no') { box.hidden = true; return; }
+  if (!c && EEA.has(S.me)) {
+    // el aviso solo sale en la principal; en el análisis y el resultado no se molesta
+    if (box.closest('#flow')) { box.hidden = true; return; }
+    box.hidden = false; box.classList.remove('empty');
+    box.replaceChildren(el('div', { class: 'ad-consent' }, el('p', {}, '🍪 ' + tr('ad_consent')),
+      el('div', { class: 'two' }, el('button', { class: 'btn ghost', onclick: () => setAdConsent('no') }, tr('ad_no')), el('button', { class: 'btn primary', onclick: () => setAdConsent('yes') }, tr('ad_yes')))));
+    return;
+  }
+  box.hidden = false;
+  box.classList.toggle('empty', kind !== 'banner');
+  const fr = el('iframe', { src: `${AD_ORIGIN}/mogwars/ads/frame.html?u=${kind}`, title: tr('ad_label'), sandbox: 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox', allow: '', scrolling: 'no' });
+  fr.style.height = kind === 'banner' ? '250px' : '0px';
+  box.replaceChildren(el('small', { class: 'ad-label' }, tr('ad_label')), fr);
+}
+const adSlot = (kind) => { const b = el('div', { class: 'ad-slot', 'data-ad': kind }); fillAd(b); return b; };
+function setAdConsent(v) { try { localStorage.setItem('wmb-ads', v); } catch { /* */ } $$('.ad-slot').forEach(fillAd); }
+window.addEventListener('message', (e) => {
+  if (e.origin !== AD_ORIGIN || !e.data || e.data.wmbAd !== true) return;
+  for (const f of document.querySelectorAll('.ad-slot iframe')) {
+    if (f.contentWindow !== e.source) continue;
+    const h = Math.max(0, Math.min(900, Number(e.data.h) || 0));
+    f.style.height = h + 'px';
+    f.closest('.ad-slot').classList.toggle('empty', h < 20);
+  }
+});
+
 // ---------- arranque ----------
 async function init() {
   let saved = null;
@@ -696,6 +735,7 @@ async function init() {
   try { await S.be.load(); } catch { setTimeout(() => toast('⚠️ ' + tr('err_net')), 800); }
   S.me = (!S.be.demo && S.be.country) || guessCountry();
   buildMap();
+  fillAd($('#ad-home'));
   if (S.be.demo) setupDemo();
   setupSearch();
   renderAll();
