@@ -637,6 +637,7 @@ function openLangs(first = false) {
     applyLang(); renderAll(); fillDemoCountries(); closeSheet('#langs');
   } }, el('span', {}, l.name), el('small', {}, l.code))));
   $('#langs').hidden = false;
+  fillAd($('#ad-langs'));
 }
 
 // ---------- modo prueba ----------
@@ -684,39 +685,26 @@ function setupSearch() {
 }
 
 // ---------- anuncios (Adsterra), solo en la web real ----------
-// Cada anuncio va en un iframe aislado (otro subdominio, sin acceso a la página): no puede ver el juego,
-// la cámara ni la foto. Solo banners quietos: nada que abra pestañas o tape la pantalla.
-// En Europa (UE, EEE, Reino Unido, Suiza) se piden permiso antes, por las cookies de los anunciantes.
-const EEA = new Set('AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE IS LI NO GB CH'.split(' '));
-// El iframe se sirve desde otro subdominio: el navegador le impide leer nada de esta página.
+// Cada anuncio va en un iframe servido desde otro subdominio: el navegador le impide leer el juego,
+// la cámara o la foto. Solo banners quietos: nada que abra pestañas o tape la pantalla.
 const AD_ORIGIN = 'https://ads.worldmogbattle.pages.dev';
-const adConsent = () => { try { return localStorage.getItem('wmb-ads'); } catch { return null; } };
+const AD_MAX = 300; // altura máxima de un anuncio nativo
 const adsEnabled = () => !S.be?.demo || /[?&]ads\b/.test(location.search);
 function fillAd(box) {
   const kind = box.dataset.ad;
-  const c = adConsent();
-  if (!adsEnabled() || c === 'no') { box.hidden = true; return; }
-  if (!c && EEA.has(S.me)) {
-    // el aviso solo sale en la principal; en el análisis y el resultado no se molesta
-    if (box.closest('#flow')) { box.hidden = true; return; }
-    box.hidden = false; box.classList.remove('empty');
-    box.replaceChildren(el('div', { class: 'ad-consent' }, el('p', {}, '🍪 ' + tr('ad_consent')),
-      el('div', { class: 'two' }, el('button', { class: 'btn ghost', onclick: () => setAdConsent('no') }, tr('ad_no')), el('button', { class: 'btn primary', onclick: () => setAdConsent('yes') }, tr('ad_yes')))));
-    return;
-  }
+  if (!adsEnabled()) { box.hidden = true; return; }
   box.hidden = false;
   box.classList.toggle('empty', kind !== 'banner');
-  const fr = el('iframe', { src: `${AD_ORIGIN}/mogwars/ads/frame.html?u=${kind}`, title: tr('ad_label'), sandbox: 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox', allow: '', scrolling: 'no' });
+  const fr = el('iframe', { src: `${AD_ORIGIN}/mogwars/ads/frame.html?u=${kind}`, title: tr('ad_label'), sandbox: 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox', scrolling: 'no' });
   fr.style.height = kind === 'banner' ? '250px' : '0px';
   box.replaceChildren(el('small', { class: 'ad-label' }, tr('ad_label')), fr);
 }
 const adSlot = (kind) => { const b = el('div', { class: 'ad-slot', 'data-ad': kind }); fillAd(b); return b; };
-function setAdConsent(v) { try { localStorage.setItem('wmb-ads', v); } catch { /* */ } $$('.ad-slot').forEach(fillAd); }
 window.addEventListener('message', (e) => {
   if (e.origin !== AD_ORIGIN || !e.data || e.data.wmbAd !== true) return;
   for (const f of document.querySelectorAll('.ad-slot iframe')) {
     if (f.contentWindow !== e.source) continue;
-    const h = Math.max(0, Math.min(900, Number(e.data.h) || 0));
+    const h = Math.max(0, Math.min(AD_MAX, Number(e.data.h) || 0));
     f.style.height = h + 'px';
     f.closest('.ad-slot').classList.toggle('empty', h < 20);
   }
