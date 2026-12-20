@@ -349,3 +349,11 @@ main { max-width: 760px; margin: 0 auto; padding: 0 12px; display: grid; gap: 14
 .site-foot a { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 999px; color: #e5e7ff; text-decoration: none; font-weight: 600; font-size: 14px;
   background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); }
 .site-foot a:hover { background: rgba(255,255,255,.12); }
+
+/* bienvenida: elegir idioma la primera vez */
+.lang-head { text-align: center; padding: 6px 4px 14px; }
+.lang-head img { width: 76px; height: 76px; border-radius: 20px; display: block; margin: 0 auto 10px; box-shadow: 0 10px 34px rgba(168, 85, 247, .45); }
+.lang-head b { display: block; font: 20px/1.1 var(--fd); font-style: italic; letter-spacing: 1px; }
+.lang-head small { display: block; margin-top: 8px; color: var(--muted); font-size: 12.5px; line-height: 1.4; }
+#langs.first .sheet-card { animation: pop .35s cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes pop { from { transform: translateY(30px) scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }

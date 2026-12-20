@@ -626,7 +626,12 @@ let toastTimer = 0;
 function toast(msg) { const tb = $('#toast'); tb.textContent = msg; tb.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { tb.hidden = true; }, 3600); }
 
 // ---------- idiomas ----------
-function openLangs() {
+/** Selector de idioma. La primera vez sale solo, como pantalla de bienvenida. */
+function openLangs(first = false) {
+  $('#lang-head').hidden = !first;
+  $('#langs').classList.toggle('first', first);
+  // se recuerda ya el idioma propuesto: si la cierra sin elegir, no vuelve a salir
+  if (first) { try { localStorage.setItem('mogwars-lang', S.lang); } catch { /* */ } }
   $('#lang-grid').replaceChildren(...LANGS.map((l) => el('button', { class: l.code === S.lang ? 'on' : '', dir: l.dir, onclick: () => {
     S.lang = l.code; try { localStorage.setItem('mogwars-lang', l.code); } catch { /* */ }
     applyLang(); renderAll(); fillDemoCountries(); closeSheet('#langs');
@@ -694,7 +699,8 @@ async function init() {
   if (S.be.demo) setupDemo();
   setupSearch();
   renderAll();
-  $('#btn-lang').onclick = openLangs;
+  $('#btn-lang').onclick = () => openLangs();
+  if (!saved) setTimeout(() => openLangs(true), 400);
   $('#mog-now').onclick = () => startFlow();
   $('#flow-close').onclick = closeFlow;
   $$('[data-close]').forEach((n) => { n.onclick = () => closeSheet('#' + n.closest('.sheet').id); });
