@@ -1,0 +1,37 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>World Mog Battle</title>
+<style>
+  html,body{margin:0;height:100%;background:#05060d;color:#fff;font:17px -apple-system,system-ui,sans-serif}
+  main{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
+  h1{font-size:22px;margin:8px 0 0;letter-spacing:2px}
+  p{color:#aab2e0;margin:0;max-width:320px;line-height:1.4}
+  button{margin-top:12px;border:0;border-radius:999px;padding:15px 34px;font:700 17px -apple-system,system-ui;color:#fff;background:linear-gradient(90deg,#a855f7,#22d3ee)}
+</style></head>
+<body><main>
+  <div style="font-size:64px">📡</div>
+  <h1>WORLD MOG BATTLE</h1>
+  <p id="msg">No connection. The battle is live on the server: connect to the internet to play.</p>
+  <button id="retry">Retry</button>
+</main>
+<script>
+  // sin conexión: mensaje en el idioma del teléfono y botón para volver a cargar el juego
+  const T = {
+    es: ['Sin conexión. La batalla está en el servidor: conéctate a internet para jugar.', 'Reintentar'],
+    pt: ['Sem conexão. A batalha está no servidor: conecte-se à internet para jogar.', 'Tentar de novo'],
+    fr: ['Pas de connexion. La bataille se joue sur le serveur : connecte-toi à internet pour jouer.', 'Réessayer'],
+    ru: ['Нет подключения. Битва идёт на сервере: подключись к интернету, чтобы играть.', 'Повторить'],
+    zh: ['没有网络。战斗在服务器上进行：请连接网络后再玩。', '重试'],
+    hi: ['कनेक्शन नहीं है। लड़ाई सर्वर पर चल रही है: खेलने के लिए इंटरनेट से जुड़ें।', 'फिर कोशिश करें'],
+    ar: ['لا يوجد اتصال. المعركة تجري على الخادم: اتصل بالإنترنت لتلعب.', 'إعادة المحاولة'],
+    bn: ['সংযোগ নেই। যুদ্ধ চলছে সার্ভারে: খেলতে ইন্টারনেটে যুক্ত হও।', 'আবার চেষ্টা করো'],
+    ur: ['کنکشن نہیں ہے۔ جنگ سرور پر جاری ہے: کھیلنے کے لیے انٹرنیٹ سے جڑیں۔', 'دوبارہ کوشش کریں'],
+  };
+  const l = (navigator.language || 'en').slice(0, 2), t = T[l];
+  if (t) { document.getElementById('msg').textContent = t[0]; document.getElementById('retry').textContent = t[1]; }
+  if (l === 'ar' || l === 'ur') document.documentElement.dir = 'rtl';
+  const go = () => location.replace('https://worldmogbattle.pages.dev/mogwars/');
+  document.getElementById('retry').onclick = go;
+  addEventListener('online', go);
+</script>
+</body></html>

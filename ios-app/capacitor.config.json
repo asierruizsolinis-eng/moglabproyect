@@ -1,0 +1,29 @@
+{
+  "appId": "com.neomatax.worldmogbattle",
+  "appName": "World Mog Battle",
+  "webDir": "www",
+  "server": {
+    "url": "https://worldmogbattle.pages.dev/mogwars/",
+    "errorPath": "offline.html"
+  },
+  "backgroundColor": "#05060d",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#05060d",
+    "limitsNavigationsToAppBoundDomains": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "backgroundColor": "#05060d",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "style": "DARK",
+      "overlaysWebView": true
+    },
+    "LocalNotifications": {
+      "iconColor": "#22d3ee"
+    }
+  }
+}
