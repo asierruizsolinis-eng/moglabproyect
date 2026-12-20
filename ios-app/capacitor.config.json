@@ -24,6 +24,14 @@
     },
     "LocalNotifications": {
       "iconColor": "#22d3ee"
+    },
+    "SystemBars": {
+      "insetsHandling": "native",
+      "initialViewportFitValueHint": "cover",
+      "style": "DARK"
     }
+  },
+  "android": {
+    "backgroundColor": "#05060d"
   }
 }

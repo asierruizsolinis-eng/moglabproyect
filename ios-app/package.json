@@ -6,10 +6,11 @@
     "sync": "cap sync ios"
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.0",
     "@capacitor/core": "^9.0.0",
+    "@capacitor/haptics": "^9.0.0",
     "@capacitor/ios": "^9.0.0",
     "@capacitor/local-notifications": "^9.0.0",
-    "@capacitor/haptics": "^9.0.0",
     "@capacitor/splash-screen": "^9.0.0",
     "@capacitor/status-bar": "^9.0.0"
   },
