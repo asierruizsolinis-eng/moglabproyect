@@ -2,7 +2,7 @@
 import { LANGS, langInfo, guessLang, t as mlT } from '../src/i18n.js';
 import { tierFor } from '../src/scoring.js';
 import { W } from './i18n-wars.js';
-import { byDanger, byDefense, defenseOf, dangerOf, targetsFor, damageOf, alive, ETH_COUNTRIES, ETHS, REGIONS6, avgFace, CONFIG, provisionalZones, hitValue } from './game.js';
+import { byDanger, byDefense, defenseOf, dangerOf, targetsFor, damageOf, alive, ETH_COUNTRIES, ETHS, REGIONS6, avgFace, CONFIG, provisionalZones, hitValue, nextFall } from './game.js';
 import { MODE, DemoBackend, LiveBackend } from './backend.js';
 import { analyzeSelfie, regionScores, preload } from './analyze.js';
 import { openCamera, warmCamera } from './camera.js';
@@ -202,7 +202,38 @@ function paintMap() {
 }
 
 function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
-const buzz = (p) => { try { navigator.vibrate?.(p); } catch { /* */ } };
+const buzz = (p) => {
+  // en la app de iPhone vibra con el motor del teléfono (Safari no tiene navigator.vibrate)
+  if (NATIVE) { NATIVE.haptics.impact({ style: p.length > 2 && p[0] >= 100 ? 'HEAVY' : 'MEDIUM' }).catch(() => {}); return; }
+  try { navigator.vibrate?.(p); } catch { /* */ }
+};
+
+// ---------- app de iPhone (Capacitor) ----------
+// La app abre esta misma web; aquí se activan los extras del teléfono. En el navegador, NATIVE es null.
+const NATIVE = (() => {
+  const C = window.Capacitor;
+  if (!C?.isNativePlatform?.() || !C.registerPlugin) return null;
+  return { notes: C.registerPlugin('LocalNotifications'), haptics: C.registerPlugin('Haptics') };
+})();
+/** Avisos locales 1 h antes de las próximas caídas (los programa el propio teléfono, sin servidor). */
+async function scheduleFallAlerts(ask = false) {
+  if (!NATIVE || S.be.demo) return;
+  try {
+    let perm = (await NATIVE.notes.checkPermissions()).display;
+    if (perm !== 'granted' && ask && perm !== 'denied') perm = (await NATIVE.notes.requestPermissions()).display;
+    if (perm !== 'granted') return;
+    const ids = Array.from({ length: 14 }, (_, i) => ({ id: 100 + i }));
+    await NATIVE.notes.cancel({ notifications: ids }).catch(() => {});
+    if (S.be.state.champion) return;
+    const out = [];
+    let t = S.be.nextFallAt();
+    for (let i = 0; t && i < 14; i++, t = nextFall(t)) {
+      const at = t - 3600e3;
+      if (at > Date.now() + 60e3) out.push({ id: 100 + i, title: '⚔️ World Mog Battle', body: tr('notif_fall', { c: `${flag(S.me)} ${cname(S.me)}` }), schedule: { at: new Date(at), allowWhileIdle: true } });
+    }
+    if (out.length) await NATIVE.notes.schedule({ notifications: out });
+  } catch { /* sin permiso o sin plugin: el juego sigue igual */ }
+}
 async function animateAttack(from, to, dmg) {
   const a = W_BY[from], b = W_BY[to];
   if (!a || !b) return;
@@ -544,6 +575,8 @@ function result(face, preTarget) {
     closeFlow();
     renderCta(); renderMine();
     toast('⚔️ ' + tr('sent'));
+    NATIVE?.haptics.notification({ type: 'SUCCESS' }).catch(() => {});
+    setTimeout(() => scheduleFallAlerts(true), 2500); // tras el primer ataque se piden los avisos
     await animateAttack(S.me, target, damageOf(r.psl));
     renderAll();
   };
@@ -740,6 +773,7 @@ async function init() {
     history.replaceState(null, '', pageUrl());
   }
   if (!saved) setTimeout(() => openLangs(true), 400);
+  if (NATIVE) { document.documentElement.classList.add('in-app'); scheduleFallAlerts(false); }
   $('#mog-now').onclick = () => startFlow();
   $('#flow-close').onclick = closeFlow;
   $$('[data-close]').forEach((n) => { n.onclick = () => closeSheet('#' + n.closest('.sheet').id); });
