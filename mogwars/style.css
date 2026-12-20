@@ -344,3 +344,8 @@ main { max-width: 760px; margin: 0 auto; padding: 0 12px; display: grid; gap: 14
 #map .cty.conq { opacity: .62; stroke-dasharray: 2 2; }
 .conq-n { display: inline-flex; margin-inline-start: 6px; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: rgba(251, 191, 36, .14); color: var(--amber); }
 .res-actions { display: grid; gap: 8px; }
+
+.site-foot { text-align: center; padding: 6px 0 4px; }
+.site-foot a { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 999px; color: #e5e7ff; text-decoration: none; font-weight: 600; font-size: 14px;
+  background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); }
+.site-foot a:hover { background: rgba(255,255,255,.12); }
