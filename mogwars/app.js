@@ -342,11 +342,13 @@ function renderClock() {
   const msg = (text, label) => { $('#clock').hidden = true; $('#clock-msg').hidden = false; $('#clock-msg').textContent = text; $('#clock-label').textContent = label; $('#clock-bar').style.width = '100%'; $('#clock-box').classList.remove('urgent'); };
   if (st.champion) return msg(tr('champion', { c: `${flag(st.champion)} ${cname(st.champion)}`, s: st.season }), '🏆');
   if (!at) return msg(tr('coming'), tr('next_fall'));
+  if (!S.be.demo && S.wasStarted !== S.be.started) { S.wasStarted = S.be.started; renderCta(); }
   $('#clock').hidden = false; $('#clock-msg').hidden = true;
-  const ms = Math.max(0, at - Date.now());
-  const urgent = ms < 3600e3;
+  const ms = Math.max(0, at - (S.be.now ? S.be.now() : Date.now()));
+  const pre = !S.be.demo && !S.be.started;
+  const urgent = ms < 3600e3 && !pre;
   $('#clock-box').classList.toggle('urgent', urgent);
-  $('#clock-label').textContent = urgent ? '🔥 ' + tr('last_hour') : tr('next_fall');
+  $('#clock-label').textContent = pre ? '🚀 ' + tr('starts_in') : urgent ? '🔥 ' + tr('last_hour') : tr('next_fall');
   const h = Math.floor(ms / 3600e3), m = Math.floor(ms / 60e3) % 60, sec = Math.floor(ms / 1e3) % 60;
   $('#ch').textContent = String(h).padStart(2, '0'); $('#cm').textContent = String(m).padStart(2, '0'); $('#cs').textContent = String(sec).padStart(2, '0');
   const span = 12 * 3600e3;
@@ -411,8 +413,11 @@ function faceBox(c) {
   const show = () => {
     const g = c.faces[cur];
     const real = g && g.n >= CONFIG.REAL_FROM;
+    if (real && !g.sum) { S.be.loadFaces?.(c).then(() => { if (g.sum) show(); }).catch(() => {}); }
+    const ready = real && !!g.sum;
     qm.hidden = real;
-    if (real) view?.set(avgFace(c, cur), { ...pal(cur), mystery: false });
+    if (ready) view?.set(avgFace(c, cur), { ...pal(cur), mystery: false });
+    else if (real) view?.set(Float32Array.from(S.mesh.neutral), { ...pal(cur), mystery: true });
     else view?.set(Float32Array.from(S.mesh.neutral), { c1: [0.3, 0.27, 0.42], c2: [0.62, 0.52, 0.95], mystery: true });
     if (real) { foot.replaceChildren(el('p', {}, `${tr('face_note')} · ${tr('players', { n: g.n })}`)); return; }
     const kids = [el('p', { class: 'myst-t' }, tr('face_mystery', { c: cname(c.code) })), el('p', {}, tr('face_mystery_sub'))];
@@ -529,7 +534,12 @@ function result(face, preTarget) {
   go.onclick = async () => {
     go.disabled = true;
     const v = { country: S.me, psl: r.psl, sex, regions: regionScores(r), face: face.shape, eth: eth && consent ? eth : null, target };
-    await S.be.vote(v);
+    try { await S.be.vote(v); } catch (e) {
+      go.disabled = false;
+      toast('⚠️ ' + (e.code === 'already' ? tr('voted') : e.code === 'limit' ? tr('err_limit') : tr('err_net')));
+      if (e.code === 'already') { closeFlow(); renderAll(); }
+      return;
+    }
     closeFlow();
     renderCta(); renderMine();
     toast('⚔️ ' + tr('sent'));
@@ -678,8 +688,8 @@ async function init() {
   S.world = world; S.mesh = mesh;
   for (const k of world.countries) W_BY[k.c] = k;
   S.be = MODE === 'demo' ? new DemoBackend(world) : new LiveBackend(world);
-  S.be.load();
-  S.me = guessCountry();
+  try { await S.be.load(); } catch { setTimeout(() => toast('⚠️ ' + tr('err_net')), 800); }
+  S.me = (!S.be.demo && S.be.country) || guessCountry();
   buildMap();
   if (S.be.demo) setupDemo();
   setupSearch();
@@ -688,10 +698,27 @@ async function init() {
   $('#mog-now').onclick = () => startFlow();
   $('#flow-close').onclick = closeFlow;
   $$('[data-close]').forEach((n) => { n.onclick = () => closeSheet('#' + n.closest('.sheet').id); });
-  let busy = false;
+  let busy = false, lastSync = Date.now();
+  // servidor real: se refresca cada 90 s (si la pestaña está visible) y justo después de cada caída
+  const sync = async () => {
+    if (busy) return;
+    busy = true; lastSync = Date.now();
+    try {
+      const evs = await S.be.refresh();
+      for (const ev of evs.slice(-1)) await animateFall(ev);
+      renderAll();
+    } catch { /* sin conexión: se reintenta en la siguiente vuelta */ }
+    busy = false;
+  };
+  if (!S.be.demo) document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lastSync > 20e3) sync(); });
   setInterval(async () => {
     renderClock();
-    if (busy || !S.be.demo) return;
+    if (!S.be.demo) {
+      const at = S.be.nextFallAt();
+      if (!document.hidden && (Date.now() - lastSync > 90e3 || (at && S.be.now() > at + 4e3 && Date.now() - lastSync > 8e3))) sync();
+      return;
+    }
+    if (busy) return;
     if (S.be.nextFallAt() <= Date.now()) {
       busy = true;
       const evs = S.be.catchUp();

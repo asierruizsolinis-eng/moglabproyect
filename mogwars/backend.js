@@ -4,8 +4,11 @@
 //    la web muestra «Próximamente» y el contador no corre.
 import { newSeason, applyVote, removeVote, resolveFall, nextFall, alive, damageOf, rng, addHit } from './game.js';
 
-export const MODE = 'demo'; // 'demo' | 'live'
-export const LIVE = { api: '', seasonStart: null }; // fecha de inicio (ms) que decide el dueño
+// En github.io (y en local) se juega en modo prueba; en la dirección real, contra el servidor.
+// ?demo / ?live fuerzan uno u otro (para pruebas).
+const QS = new URLSearchParams(location.search);
+const DEMO_HOST = /(^|\.)github\.io$/.test(location.hostname) || ['localhost', '127.0.0.1', ''].includes(location.hostname);
+export const MODE = QS.has('live') ? 'live' : QS.has('demo') || DEMO_HOST ? 'demo' : 'live';
 
 const KEY = 'mogwars-demo-v3';
 
@@ -85,13 +88,57 @@ export class DemoBackend {
   clearVote() { if (this.me.voted) this.me.voted.t = 0; this.save(); }
 }
 
-/** Servidor real: aún sin conectar (se hace al lanzar). */
+/** Servidor real (Cloudflare): una sola partida para todos los jugadores. */
+const PID = 'wmb-player', LAST = 'wmb-last-face';
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* */ } },
+};
 export class LiveBackend {
-  constructor(world) { this.world = world; this.demo = false; }
-  load() { this.st = newSeason(this.world, 1, Date.now(), 1); this.me = {}; return []; }
+  constructor(world) { this.world = world; this.demo = false; this.st = newSeason(world, 1, Date.now() + 864e5, 1); this.me = {}; this.cfg = null; this.skew = 0; this.country = null; }
+  pid() {
+    let id = store.get(PID);
+    if (!id || !/^[A-Za-z0-9-]{16,64}$/.test(id)) { id = crypto.randomUUID?.() || Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join(''); store.set(PID, id); }
+    return id;
+  }
+  now() { return Date.now() + this.skew; }
+  take(j) { this.cfg = j.cfg; this.st = j.st; this.skew = j.cfg.now - Date.now(); }
+  async load() {
+    const [st, me] = await Promise.all([fetch('/api/state').then((r) => r.json()), fetch('/api/me?id=' + encodeURIComponent(this.pid())).then((r) => r.json())]);
+    this.take(st);
+    this.country = me.country;
+    this.me = { voted: me.voted };
+    return [];
+  }
+  /** Vuelve a pedir el estado; devuelve las caídas nuevas desde la última vez. */
+  async refresh() {
+    const before = this.st.falls.length;
+    const j = await fetch('/api/state', { cache: 'no-store' }).then((r) => r.json());
+    const season = this.st.season;
+    this.take(j);
+    return j.st.season === season ? j.st.falls.slice(before) : [];
+  }
+  /** Sumas de las caras medias de un país (se piden solo al abrir su ficha). */
+  async loadFaces(c) {
+    const j = await fetch('/api/face?c=' + c.code).then((r) => r.json());
+    for (const [k, g] of Object.entries(j)) if (c.faces[k]) { c.faces[k].sum = g.sum; c.faces[k].n = g.n; }
+  }
   get state() { return this.st; }
-  get started() { return !!LIVE.seasonStart && Date.now() >= LIVE.seasonStart; }
-  nextFallAt() { return this.started ? nextFall(Math.max(LIVE.seasonStart, Date.now())) : null; }
-  canVote() { return false; }
-  async vote() { throw new Error('not-started'); }
+  get started() { return !!this.cfg?.start && this.now() >= this.cfg.start; }
+  nextFallAt() { if (!this.cfg?.start || this.st.champion) return null; return this.started ? nextFall(this.st.lastFall) : this.cfg.start; }
+  canVote() { return this.started && !this.st.champion && (!this.me.voted || this.me.voted.t < this.st.lastFall); }
+  async vote(v) {
+    let prev = null;
+    try { prev = JSON.parse(store.get(LAST) || 'null'); } catch { /* */ }
+    const body = { id: this.pid(), country: v.country, psl: v.psl, sex: v.sex, regions: v.regions, target: v.target, eth: v.eth || null, face: v.face ? Array.from(v.face, (x) => Math.round(x * 1e5) / 1e5) : null, prev };
+    const r = await fetch('/api/vote', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({ error: 'server' }));
+    if (!r.ok) { const e = new Error(j.error || 'server'); e.code = j.error; throw e; }
+    // la forma de la cara solo se guarda en este móvil, para poder restarla de la media al volver a atacar
+    if (j.faceAdded) store.set(LAST, JSON.stringify({ face: body.face, sex: v.sex, eth: body.eth }));
+    else if (j.faceRemoved) store.set(LAST, null);
+    this.take(j);
+    this.me = { voted: j.voted };
+    return { ok: true };
+  }
 }
