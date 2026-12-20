@@ -33,5 +33,9 @@
   const go = () => location.replace('https://worldmogbattle.pages.dev/mogwars/');
   document.getElementById('retry').onclick = go;
   addEventListener('online', go);
+  // reintenta sola: si la red vuelve (o solo fue un fallo puntual al abrir), el juego carga sin tocar nada
+  let tries = 0;
+  const retry = () => { if (tries++ < 30) fetch('https://worldmogbattle.pages.dev/api/state', { cache: 'no-store' }).then((r) => { if (r.ok) go(); else setTimeout(retry, 6000); }).catch(() => setTimeout(retry, 6000)); };
+  setTimeout(retry, 3000);
 </script>
 </body></html>

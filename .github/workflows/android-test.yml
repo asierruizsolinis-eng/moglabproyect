@@ -30,9 +30,7 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
-          ram-size: 4096M
-          cores: 4
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          ram-size: 3072M
           script: |
             mkdir -p shots
             adb install -r ios-app/android/app/build/outputs/apk/debug/app-debug.apk
