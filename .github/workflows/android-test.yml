@@ -30,22 +30,24 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
+          ram-size: 4096M
+          cores: 4
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
             mkdir -p shots
             adb install -r ios-app/android/app/build/outputs/apk/debug/app-debug.apk
             sleep 25
-            (adb shell ping -c 2 worldmogbattle.pages.dev || true) > shots/red.txt 2>&1
             adb logcat -c
             adb shell am start -n com.neomatax.worldmogbattle/.MainActivity
             sleep 40
-            adb exec-out screencap -p > shots/1-primer-arranque.png
-            adb logcat -d > shots/logcat-1.txt || true
+            adb shell screencap -p /sdcard/s1.png && adb pull /sdcard/s1.png shots/1-primer-arranque.png || true
+            adb logcat -d -t 4000 > shots/logcat-1.txt || true
             adb shell am force-stop com.neomatax.worldmogbattle
             adb logcat -c
             adb shell am start -n com.neomatax.worldmogbattle/.MainActivity
             sleep 40
-            adb exec-out screencap -p > shots/2-segundo-arranque.png
-            adb logcat -d > shots/logcat-2.txt || true
+            adb shell screencap -p /sdcard/s2.png && adb pull /sdcard/s2.png shots/2-segundo-arranque.png || true
+            adb logcat -d -t 4000 > shots/logcat-2.txt || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
