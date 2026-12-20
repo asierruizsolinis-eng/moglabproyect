@@ -31,16 +31,21 @@ jobs:
           arch: x86_64
           disable-animations: true
           script: |
+            mkdir -p shots
             adb install -r ios-app/android/app/build/outputs/apk/debug/app-debug.apk
+            sleep 25
+            (adb shell ping -c 2 worldmogbattle.pages.dev || true) > shots/red.txt 2>&1
             adb logcat -c
             adb shell am start -n com.neomatax.worldmogbattle/.MainActivity
-            sleep 35
-            mkdir -p shots
-            adb exec-out screencap -p > shots/1-inicio.png
-            adb shell input tap 540 2100 || true
-            sleep 8
-            adb exec-out screencap -p > shots/2-tras-tocar.png
-            adb logcat -d | grep -iE "Capacitor|chromium|Console|AndroidRuntime|FATAL" | tail -300 > shots/logcat.txt || true
+            sleep 40
+            adb exec-out screencap -p > shots/1-primer-arranque.png
+            adb logcat -d > shots/logcat-1.txt || true
+            adb shell am force-stop com.neomatax.worldmogbattle
+            adb logcat -c
+            adb shell am start -n com.neomatax.worldmogbattle/.MainActivity
+            sleep 40
+            adb exec-out screencap -p > shots/2-segundo-arranque.png
+            adb logcat -d > shots/logcat-2.txt || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
