@@ -389,6 +389,7 @@ function openCountry(code) {
   kids.push(faceBox(c));
   const tg = S.be.canVote?.() && c.alive && code !== S.me && targetsFor(st, S.world, S.me).some((x) => x.code === code);
   if (tg) kids.push(el('button', { class: 'btn hot block', onclick: () => { closeSheet('#sheet'); startFlow(code); } }, '⚔️ ' + tr('mog_now')));
+  kids.push(el('button', { class: 'btn ghost block', style: 'margin-top:8px', onclick: () => rally(code) }, '↗ ' + tr('share') + ' · ' + flag(code) + ' ' + cname(code)));
   kids.push(el('button', { class: 'btn ghost block', style: 'margin-top:8px', onclick: () => closeSheet('#sheet') }, tr('close')));
   stopFaces();
   $('#sheet-card').replaceChildren(...kids);
@@ -552,11 +553,14 @@ function result(face, preTarget) {
 }
 
 const pageUrl = () => location.href.split('#')[0].split('?')[0];
-async function shareText(text) {
-  const url = pageUrl();
+/** Enlace para compartir: con el servidor real, el del país (/c/ES), que se ve como tarjeta en WhatsApp, X… */
+const shareUrl = (code) => (!S.be.demo && W_BY[code] ? `${location.origin}/c/${code}?l=${S.lang}` : pageUrl());
+async function shareText(text, code) {
+  const url = shareUrl(code);
   try { if (navigator.share) await navigator.share({ title: 'World Mog Battle', text, url }); else { await navigator.clipboard.writeText(`${text} ${url}`); toast('✓'); } } catch { /* cancelado */ }
 }
-const invite = (code) => shareText(tr('invite_text', { c: cname(code) }));
+const invite = (code) => shareText(tr('invite_text', { c: cname(code) }), code);
+const rally = (code) => shareText(tr('rally_text', { c: cname(code) }), code);
 /** Tarjeta para redes (1080×1350) con tu nota, tu país y tu ataque. No lleva la foto. */
 async function makeCard(v) {
   await document.fonts?.ready;
@@ -615,10 +619,10 @@ async function shareCard(v) {
   try {
     const blob = await makeCard(v);
     const file = new File([blob], 'world-mog-battle.png', { type: 'image/png' });
-    if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], text: `${text} ${pageUrl()}` }); return; }
+    if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], text: `${text} ${shareUrl(S.me)}` }); return; }
     const a = el('a', { href: URL.createObjectURL(blob), download: 'world-mog-battle.png' }); document.body.append(a); a.click(); a.remove();
     toast('✓');
-  } catch (e) { if (e?.name !== 'AbortError') shareText(text); }
+  } catch (e) { if (e?.name !== 'AbortError') shareText(text, S.me); }
 }
 window.__card = makeCard; // para pruebas
 
@@ -728,6 +732,13 @@ async function init() {
   setupSearch();
   renderAll();
   $('#btn-lang').onclick = () => openLangs();
+  // llegada desde un enlace de país (/c/ES → ?c=ES): se abre ese país
+  const fromLink = (new URLSearchParams(location.search).get('c') || '').toUpperCase();
+  if (W_BY[fromLink] && S.be.state.countries[fromLink]) {
+    const k = W_BY[fromLink];
+    setTimeout(() => { animateView({ x: k.x - 60, y: k.y - 40, w: 120, h: 80 }, 600); openCountry(fromLink); }, saved ? 300 : 0);
+    history.replaceState(null, '', pageUrl());
+  }
   if (!saved) setTimeout(() => openLangs(true), 400);
   $('#mog-now').onclick = () => startFlow();
   $('#flow-close').onclick = closeFlow;
