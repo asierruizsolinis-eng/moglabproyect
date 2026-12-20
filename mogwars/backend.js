@@ -2,12 +2,12 @@
 //  - DemoBackend: todo en este móvil (localStorage). Los ataques de otros países son simulados.
 //  - LiveBackend: servidor real (Cloudflare). Se conecta antes del lanzamiento; hasta entonces
 //    la web muestra «Próximamente» y el contador no corre.
-import { newSeason, applyVote, resolveFall, nextFall, alive, damageOf, rng } from './game.js';
+import { newSeason, applyVote, resolveFall, nextFall, alive, damageOf, rng, addHit } from './game.js';
 
 export const MODE = 'demo'; // 'demo' | 'live'
 export const LIVE = { api: '', seasonStart: null }; // fecha de inicio (ms) que decide el dueño
 
-const KEY = 'mogwars-demo-v1';
+const KEY = 'mogwars-demo-v2';
 
 export class DemoBackend {
   constructor(world) { this.world = world; this.demo = true; }
@@ -30,7 +30,7 @@ export class DemoBackend {
   get state() { return this.st; }
   nextFallAt() { return nextFall(this.st.lastFall); }
 
-  /** Ataques simulados de «otros jugadores» durante una ventana de 8 h (solo en la demo). */
+  /** Ataques simulados de «otros jugadores» durante una ventana de 12 h (solo en la demo). */
   simulate(from, to, frac = 1) {
     const r = rng((from / 1000) ^ this.st.seed);
     const live = alive(this.st);
@@ -43,7 +43,7 @@ export class DemoBackend {
         if (!a || a.code === c.code) continue;
         const psl = Math.max(2, Math.min(7, 4 + (r() + r() + r() - 1.5) * 1.4));
         const d = damageOf(psl);
-        c.dmg += d; c.dmgBy[a.code] = (c.dmgBy[a.code] || 0) + d;
+        addHit(c, a.code, d);
       }
     }
   }

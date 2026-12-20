@@ -358,7 +358,8 @@ function faceBox(c) {
   const label = (k) => { const [s, e] = k.split(':'); return (s === 'm' ? '♂' : '♀') + (e ? ' ' + tr('eth_' + e) : ''); };
   const seg = el('div', { class: 'seg' }, keys.map((k) => el('button', { class: k === cur ? 'on' : '', onclick: (e) => { cur = k; $$('button', seg).forEach((b) => b.classList.remove('on')); e.target.classList.add('on'); show(); } }, label(k))));
   box.append(el('div', { class: 'fh' }, el('b', {}, tr('avg_face')), seg), canvas, note);
-  const tint = (k) => (k.startsWith('f') ? { base: [0.86, 0.78, 0.86], rim: [1, 0.35, 0.75] } : { base: [0.76, 0.8, 0.9], rim: [0.45, 0.35, 1] });
+  // mismo material neutro (piedra clara) para todos; solo cambia la luz de contorno
+  const tint = (k) => ({ base: [0.82, 0.8, 0.78], rim: k.startsWith('f') ? [0.9, 0.3, 0.7] : [0.42, 0.33, 1] });
   let view = null;
   const show = () => {
     const g = c.faces[cur];
@@ -425,7 +426,9 @@ async function analyze(canvas, preTarget) {
   const status = el('p', { class: 'hint' }, tr('analyzing'));
   flowView(tr('analyzing'), el('div', { class: 'loader' }), status);
   let res;
-  try { res = await analyzeSelfie(canvas, (i, n) => { status.textContent = `${tr('analyzing')} ${i}/${n}`; }); } catch (e) { console.error(e); res = { error: 'noface' }; }
+  // Tope de tiempo: si el móvil se queda sin memoria o el modelo no carga, mejor avisar que dejar el cargador girando.
+  const slow = new Promise((r) => setTimeout(() => r({ error: 'fail' }), 60000));
+  try { res = await Promise.race([analyzeSelfie(canvas, (i, n) => { status.textContent = `${tr('analyzing')} ${i}/${n}`; }), slow]); } catch (e) { console.error(e); res = { error: 'fail' }; }
   if (res.error) {
     flowView(tr('cam_title'), el('div', { class: 'err' }, tr('err_' + res.error)), el('button', { class: 'btn primary block', onclick: () => startFlow(preTarget) }, '↺ ' + tr('retake')));
     return;

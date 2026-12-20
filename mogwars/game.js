@@ -1,7 +1,7 @@
 // Reglas de Mog Wars (sin interfaz: se usan igual en la demo y en el servidor real).
 
 export const CONFIG = {
-  FALL_HOURS: [5, 13, 21], // caídas cada 8 h (hora de Madrid)
+  FALL_HOURS: [9, 21], // caídas cada 12 h (hora de Madrid)
   TZ: 'Europe/Madrid',
   INIT_MIN: 3, INIT_MAX: 4, // PSL inicial sorteado (provisional)
   REAL_FROM: 2, // con 2 jugadores ya cuenta la media real
@@ -76,6 +76,18 @@ export function targetsFor(st, world, code) {
   return list.map((c) => st.countries[c]).sort((a, b) => dangerOf(b) - dangerOf(a));
 }
 
+/**
+ * Ataque de un país a otro = daño medio de sus jugadores × (1 + log2 de cuántos atacan).
+ * Así los países grandes pegan más, pero no aplastan por pura cantidad: 1000 jugadores
+ * pegan unas 5 veces más que 2, no 500 veces más. Lo que más cuenta es la nota.
+ */
+export const hitValue = (h) => (h.n ? (h.s / h.n) * (1 + Math.log2(h.n)) : 0);
+export function addHit(tgt, by, d) {
+  const h = tgt.dmgBy[by] && typeof tgt.dmgBy[by] === 'object' ? tgt.dmgBy[by] : (tgt.dmgBy[by] = { s: 0, n: 0 });
+  h.s += d; h.n += 1;
+  tgt.dmg = Object.values(tgt.dmgBy).reduce((a, x) => a + hitValue(x), 0);
+}
+
 /** Suma un selfie: nota, notas por zona, cara normalizada y daño al país atacado. */
 export function applyVote(st, v) {
   const c = st.countries[v.country];
@@ -92,10 +104,7 @@ export function applyVote(st, v) {
   }
   const tgt = st.countries[v.target];
   if (tgt && tgt.alive) {
-    const d = damageOf(v.psl);
-    tgt.dmg += d;
-    const by = c.alive ? c.code : c.owner;
-    tgt.dmgBy[by] = (tgt.dmgBy[by] || 0) + d;
+    addHit(tgt, c.alive ? c.code : c.owner, damageOf(v.psl));
   }
 }
 
@@ -106,7 +115,7 @@ export function resolveFall(st, world, t = Date.now()) {
   const fall = order[0];
   const nbs = new Set();
   for (const k of world.countries) if (st.countries[k.c].owner === fall.code) for (const n of k.nb) nbs.add(st.countries[n].owner);
-  let to = Object.entries(fall.dmgBy).filter(([c]) => c !== fall.code && st.countries[c]?.alive).sort((a, b) => b[1] - a[1])[0]?.[0];
+  let to = Object.entries(fall.dmgBy).filter(([c]) => c !== fall.code && st.countries[c]?.alive).sort((a, b) => hitValue(b[1]) - hitValue(a[1]))[0]?.[0];
   if (!to) to = [...nbs].filter((c) => c !== fall.code && st.countries[c]?.alive).sort((a, b) => defenseOf(st.countries[b]).psl - defenseOf(st.countries[a]).psl)[0];
   if (!to) to = order[order.length - 1].code;
   fall.alive = false; fall.fellAt = t; fall.fellTo = to;
@@ -120,7 +129,7 @@ export function resolveFall(st, world, t = Date.now()) {
   return ev;
 }
 
-// --- horario de caídas (05:00, 13:00, 21:00 en Madrid) ---
+// --- horario de caídas (09:00 y 21:00 en Madrid) ---
 function tzOffset(t, tz) {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' }).formatToParts(new Date(t)).map((x) => [x.type, x.value]));
   return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second) - Math.floor(t / 1000) * 1000;

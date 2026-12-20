@@ -38,7 +38,11 @@ export async function analyzeSelfie(canvas, onProgress) {
   const ag = await estimateAgeGender(canvas, f.box, BASE).catch(() => null);
   const sex = ag?.sex || 'm';
   const score = (s) => scoreFace(metrics, s, f.pose, f.box.w, f.expression, hair, ag?.age);
-  return { face: { f, metrics, hair, ag, sex, score, result: score(sex), shape: packFace(normalizeFace(f.p3)) } };
+  // A la cara media solo se suman gestos neutros (boca cerrada, sin gran sonrisa): si no, la media
+  // del país saldría con la boca abierta. La nota sí cuenta siempre (MogLab ya corrige el gesto).
+  const e = f.expression || {};
+  const neutral = (e.jawOpen ?? 0) < 0.15 && (e.smile ?? 0) < 0.5;
+  return { face: { f, metrics, hair, ag, sex, score, result: score(sex), shape: neutral ? packFace(normalizeFace(f.p3)) : null } };
 }
 
 /** Las 6 notas por zona (0–10) en el orden de REGIONS6. */
