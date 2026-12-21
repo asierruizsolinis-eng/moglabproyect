@@ -394,7 +394,28 @@ function renderAll() { paintMap(); renderLists(); renderMine(); renderFeed(); re
 // ---------- ficha de país ----------
 function stopFaces() { S.faceViews.forEach((v) => v.stop()); S.faceViews = []; }
 function closeSheet(id) { const s = $(id); s.hidden = true; stopFaces(); if (id === '#sheet') { S.sel = null; paintMap(); } }
+// Pantalla de anuncio al abrir países: en el 3.º y luego cada 6. Dentro del juego (sin pestañas nuevas);
+// el botón de cerrar se activa a los 3 s. Si el anuncio no carga, se cierra sola.
+let countryViews = 0;
 function openCountry(code) {
+  countryViews++;
+  const due = countryViews === 3 || (countryViews > 3 && (countryViews - 3) % 6 === 0);
+  if (!adsEnabled() || !due) return showCountry(code);
+  const slot = adSlot('native');
+  const x = el('button', { class: 'chip inter-x', disabled: true, 'aria-label': 'Close' }, '3');
+  const box = el('div', { class: 'inter' }, el('div', { class: 'inter-card' }, el('div', { class: 'inter-top' }, el('small', {}, tr('ad_label')), x), slot));
+  document.body.append(box);
+  const done = () => { clearInterval(iv); box.remove(); showCountry(code); };
+  let n = 3;
+  const iv = setInterval(() => {
+    if (--n > 0) { x.textContent = String(n); return; }
+    clearInterval(iv);
+    if (slot.classList.contains('empty')) return done(); // sin anuncio: no se hace esperar a nadie
+    x.disabled = false; x.textContent = '✕';
+  }, 1000);
+  x.onclick = done;
+}
+function showCountry(code) {
   const st = S.be.state;
   const c = st.countries[code];
   S.sel = code; paintMap();
@@ -420,7 +441,7 @@ function openCountry(code) {
   if (!realZ) kids.push(el('p', { class: 'prov-note' }, '🎲 ' + tr('zones_prov')));
   kids.push(el('div', { class: 'zones' + (realZ ? '' : ' prov') }, REGIONS6.map((r, i) => el('div', { class: 'zone' + (i === hi ? ' best' : i === lo ? ' worst' : '') },
     el('span', {}, ml('r_' + r)), el('b', {}, nf(avg[i], 1)), el('div', { class: 'zb' }, el('i', { style: `width:${avg[i] * 10}%` }))))));
-  kids.push(adSlot('banner')); // anuncio en la ficha del país, justo después de sus datos
+  kids.push(adSlot('native')); // anuncio en la ficha del país, justo después de sus datos
   kids.push(faceBox(c));
   const tg = S.be.canVote?.() && c.alive && code !== S.me && targetsFor(st, S.world, S.me).some((x) => x.code === code);
   if (tg) kids.push(el('button', { class: 'btn hot block', onclick: () => { closeSheet('#sheet'); startFlow(code); } }, '⚔️ ' + tr('mog_now')));
@@ -581,7 +602,7 @@ function result(face, preTarget) {
   };
   const shareBtn = el('button', { class: 'btn ghost block', onclick: () => shareCard({ psl: r.psl, sex, regions: regionScores(r), target }) }, '↗ ' + tr('share_analysis'));
   flowView(tr('your_psl'), el('div', { class: 'priv-banner' }, '🗑️ ' + tr('priv_deleted')), head, el('div', { style: 'text-align:center' }, sexSeg), el('div', { class: 'panel' }, el('h3', {}, tr('zones')), zones),
-    el('h3', { style: 'margin:4px 0 0' }, '🎯 ' + tr('target')), list, el('div', { class: 'res-actions' }, go, shareBtn), adSlot('banner'), el('p', { class: 'again-note' }, '🔁 ' + tr('again_12h')), adSlot('native'));
+    el('h3', { style: 'margin:4px 0 0' }, '🎯 ' + tr('target')), list, el('div', { class: 'res-actions' }, go, shareBtn), adSlot('native'), el('p', { class: 'again-note' }, '🔁 ' + tr('again_12h')), adSlot('banner'));
 }
 
 const pageUrl = () => location.href.split('#')[0].split('?')[0];

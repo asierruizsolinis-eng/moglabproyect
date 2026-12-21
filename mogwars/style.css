@@ -372,3 +372,11 @@ main { max-width: 760px; margin: 0 auto; padding: 0 12px; display: grid; gap: 14
 .ad-consent { padding: 14px 16px; border-radius: 18px; background: rgba(255, 255, 255, .04); border: 1px dashed rgba(255, 255, 255, .16); }
 .ad-consent p { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
 @media (max-height: 700px) and (max-width: 699px) { .map-card { height: 30vh; } #zin, #zout { display: none; } }
+
+/* pantalla de anuncio al mirar países */
+.inter { position: fixed; inset: 0; z-index: 80; background: rgba(5, 6, 13, .93); display: grid; place-items: center; padding: 16px; animation: fade .2s; }
+.inter-card { width: min(100%, 520px); max-height: 88vh; overflow: auto; background: #0d0f1c; border: 1px solid var(--card-b); border-radius: 20px; padding: 10px 14px 14px; }
+.inter-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; color: var(--muted); font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; }
+.inter-x { min-width: 40px; height: 40px; justify-content: center; font-size: 16px; }
+.inter-x:disabled { opacity: .55; }
+.inter .ad-label { display: none; }
