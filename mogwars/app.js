@@ -394,27 +394,7 @@ function renderAll() { paintMap(); renderLists(); renderMine(); renderFeed(); re
 // ---------- ficha de país ----------
 function stopFaces() { S.faceViews.forEach((v) => v.stop()); S.faceViews = []; }
 function closeSheet(id) { const s = $(id); s.hidden = true; stopFaces(); if (id === '#sheet') { S.sel = null; paintMap(); } }
-// Pantalla de anuncio al abrir países: en el 3.º y luego cada 6. Dentro del juego (sin pestañas nuevas);
-// el botón de cerrar se activa a los 3 s. Si el anuncio no carga, se cierra sola.
-let countryViews = 0;
-function openCountry(code) {
-  countryViews++;
-  const due = countryViews === 3 || (countryViews > 3 && (countryViews - 3) % 6 === 0);
-  if (!adsEnabled() || !due) return showCountry(code);
-  const slot = adSlot('native');
-  const x = el('button', { class: 'chip inter-x', disabled: true, 'aria-label': 'Close' }, '3');
-  const box = el('div', { class: 'inter' }, el('div', { class: 'inter-card' }, el('div', { class: 'inter-top' }, el('small', {}, tr('ad_label')), x), slot));
-  document.body.append(box);
-  const done = () => { clearInterval(iv); box.remove(); showCountry(code); };
-  let n = 3;
-  const iv = setInterval(() => {
-    if (--n > 0) { x.textContent = String(n); return; }
-    clearInterval(iv);
-    if (slot.classList.contains('empty')) return done(); // sin anuncio: no se hace esperar a nadie
-    x.disabled = false; x.textContent = '✕';
-  }, 1000);
-  x.onclick = done;
-}
+function openCountry(code) { showCountry(code); }
 function showCountry(code) {
   const st = S.be.state;
   const c = st.countries[code];
