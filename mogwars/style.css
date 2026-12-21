@@ -339,7 +339,8 @@ main { max-width: 760px; margin: 0 auto; padding: 0 12px; display: grid; gap: 14
 @media (max-width: 520px) { .duo { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 360px) { .blocks b { font-size: 32px; } .brand h1 { font-size: 21px; } }
 [dir="rtl"] .cam video, [dir="rtl"] .cam .mirror { transform: scaleX(-1); }
-#map .cty.conq { opacity: .62; stroke-dasharray: 2 2; }
+#map .cty.conq { stroke-width: .9; } /* territorio anexionado: se funde con el conquistador */
+#map .cty.conq-mine { stroke-width: 2.2; } /* tapa el contorno blanco de «tu país» en la frontera ya anexionada */
 .conq-n { display: inline-flex; margin-inline-start: 6px; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: rgba(251, 191, 36, .14); color: var(--amber); }
 .res-actions { display: grid; gap: 8px; }
 

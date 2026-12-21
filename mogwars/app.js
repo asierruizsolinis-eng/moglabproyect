@@ -183,11 +183,14 @@ function paintMap() {
     // un país conquistado pasa a ser territorio del conquistador: se pinta de su color
     const conq = !c.alive && owner?.alive;
     n.classList.toggle('conq', conq);
-    n.classList.toggle('mine', (c.code === S.me && c.alive) || (conq && owner.code === S.me));
+    n.classList.toggle('conq-mine', conq && owner.code === S.me);
+    n.classList.toggle('mine', c.code === S.me && c.alive);
     if (c.alive) n.style.fill = heat(rank.get(c.code));
     else n.style.fill = conq ? heat(rank.get(owner.code)) : '';
     n.style.opacity = '';
-    n.style.stroke = '';
+    // anexionado: mismo color y borde del color del conquistador, encima, para que la frontera entre los dos desaparezca
+    n.style.stroke = conq ? n.style.fill : '';
+    if (conq && n.dataset.ann !== c.owner) { n.dataset.ann = c.owner; gLand.append(n); }
   }
   // marcador en el país en mayor peligro
   $$('.pin', gFx).forEach((p) => p.remove());
