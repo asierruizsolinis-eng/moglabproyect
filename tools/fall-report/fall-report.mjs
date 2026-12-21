@@ -3,7 +3,7 @@
 //   node tools/fall-report/fall-report.mjs --out <carpeta> [--all-recent] [--index N]
 //
 // Lee la partida real (https://worldmogbattle.pages.dev/api/state). Sin --index usa la última caída.
-// Con --all-recent genera una por cada caída de las últimas 13 horas (por si hubo más de una).
+// Con --all-recent genera una por cada caída de las últimas 3 horas (por si hubo más de una).
 // Escribe fall-<n>-<país>.png y fall-<n>-<país>.txt, e imprime un resumen en JSON.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -40,7 +40,7 @@ const W = Object.fromEntries(world.countries.map((k) => [k.c, k]));
 if (opt('--fake')) { const [a, b] = opt('--fake').split(':'); st.falls.push({ code: a, to: b, t: Date.now() }); }
 let picks;
 if (opt('--index')) picks = [Number(opt('--index'))];
-else if (args.includes('--all-recent')) picks = st.falls.map((f, i) => [f, i]).filter(([f]) => Date.now() - f.t < 13 * 3600e3).map(([, i]) => i);
+else if (args.includes('--all-recent')) picks = st.falls.map((f, i) => [f, i]).filter(([f]) => Date.now() - f.t < 3 * 3600e3).map(([, i]) => i);
 else picks = st.falls.length ? [st.falls.length - 1] : [];
 if (!picks.length) { console.log(JSON.stringify({ falls: [], note: 'no recent falls' })); process.exit(0); }
 

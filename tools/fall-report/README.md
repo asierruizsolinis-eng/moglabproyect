@@ -7,4 +7,4 @@ npm i --no-save playwright   # si no está
 node tools/fall-report/fall-report.mjs --out salida
 ```
 
-`--all-recent` genera todas las caídas de las últimas 13 h. Banderas: flag-icons (MIT, ver LICENSE-flag-icons).
+`--all-recent` genera las caídas de las últimas 3 h (la que acaba de pasar). Banderas: flag-icons (MIT, ver LICENSE-flag-icons).
