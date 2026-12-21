@@ -417,12 +417,12 @@ function openCountry(code) {
   if (!realZ) kids.push(el('p', { class: 'prov-note' }, '🎲 ' + tr('zones_prov')));
   kids.push(el('div', { class: 'zones' + (realZ ? '' : ' prov') }, REGIONS6.map((r, i) => el('div', { class: 'zone' + (i === hi ? ' best' : i === lo ? ' worst' : '') },
     el('span', {}, ml('r_' + r)), el('b', {}, nf(avg[i], 1)), el('div', { class: 'zb' }, el('i', { style: `width:${avg[i] * 10}%` }))))));
+  kids.push(adSlot('banner')); // anuncio en la ficha del país, justo después de sus datos
   kids.push(faceBox(c));
   const tg = S.be.canVote?.() && c.alive && code !== S.me && targetsFor(st, S.world, S.me).some((x) => x.code === code);
   if (tg) kids.push(el('button', { class: 'btn hot block', onclick: () => { closeSheet('#sheet'); startFlow(code); } }, '⚔️ ' + tr('mog_now')));
   kids.push(el('button', { class: 'btn ghost block', style: 'margin-top:8px', onclick: () => rally(code) }, '↗ ' + tr('share') + ' · ' + flag(code) + ' ' + cname(code)));
   kids.push(el('button', { class: 'btn ghost block', style: 'margin-top:8px', onclick: () => closeSheet('#sheet') }, tr('close')));
-  kids.push(adSlot('banner')); // al final de la ficha, sin apartar los botones del juego
   stopFaces();
   $('#sheet-card').replaceChildren(...kids);
   $('#sheet').hidden = false;
