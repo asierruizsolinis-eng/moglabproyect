@@ -54,6 +54,11 @@ function render(j, mine = false) {
   const rep = reported();
   const time = (t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   box.replaceChildren(...(j.m.length ? j.m.map((m) => {
+    if (m.e) { // suceso real de la partida (ataque o caída), escrito por el juego
+      const a = `${flag(m.e.a)} ${H.cname(m.e.a)}`, b = `${flag(m.e.b)} ${H.cname(m.e.b)}`;
+      return el('div', { class: 'chat-msg bot' + (m.e.k === 'fall' ? ' fall' : '') }, el('div', { class: 'chat-meta' }, '🤖 ', el('b', {}, 'MogBot'), el('small', {}, time(m.t))),
+        el('p', {}, m.e.k === 'fall' ? '☠️ ' + tr('fell_toast', { a, b }) : '⚔️ ' + tr('chat_atk', { a, b })));
+    }
     const key = `${room}:${m.i}`;
     const btn = el('button', { class: 'chat-rep', title: tr('chat_report'), disabled: rep.has(key), onclick: async () => {
       if (!confirm(tr('chat_report_q'))) return;
