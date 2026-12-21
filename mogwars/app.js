@@ -2,7 +2,7 @@
 import { LANGS, langInfo, guessLang, t as mlT } from '../src/i18n.js';
 import { tierFor } from '../src/scoring.js';
 import { W } from './i18n-wars.js';
-import { byDanger, byDefense, defenseOf, dangerOf, targetsFor, damageOf, alive, ETH_COUNTRIES, ETHS, REGIONS6, avgFace, CONFIG, provisionalZones, hitValue, nextFall } from './game.js';
+import { byDanger, byDefense, defenseOf, dangerOf, targetsFor, damageOf, alive, REGIONS6, avgFace, CONFIG, provisionalZones, hitValue, nextFall } from './game.js';
 import { MODE, DemoBackend, LiveBackend } from './backend.js';
 import { analyzeSelfie, regionScores, preload } from './analyze.js';
 import { openCamera, warmCamera } from './camera.js';
@@ -422,21 +422,23 @@ function openCountry(code) {
   if (tg) kids.push(el('button', { class: 'btn hot block', onclick: () => { closeSheet('#sheet'); startFlow(code); } }, '⚔️ ' + tr('mog_now')));
   kids.push(el('button', { class: 'btn ghost block', style: 'margin-top:8px', onclick: () => rally(code) }, '↗ ' + tr('share') + ' · ' + flag(code) + ' ' + cname(code)));
   kids.push(el('button', { class: 'btn ghost block', style: 'margin-top:8px', onclick: () => closeSheet('#sheet') }, tr('close')));
+  kids.push(adSlot('banner')); // al final de la ficha, sin apartar los botones del juego
   stopFaces();
   $('#sheet-card').replaceChildren(...kids);
   $('#sheet').hidden = false;
   mountFaces();
 }
 function faceBox(c) {
-  const groups = Object.entries(c.faces).filter(([, g]) => g.n >= CONFIG.FACE_FROM);
-  const keys = ['m', 'f', ...groups.map(([k]) => k).filter((k) => k.includes(':'))];
+  // solo caras por sexo (los grupos antiguos por origen ya no se muestran)
+  const groups = Object.entries(c.faces).filter(([k, g]) => !k.includes(':') && g.n >= CONFIG.FACE_FROM);
+  const keys = ['m', 'f'];
   let cur = groups.sort((a, b) => b[1].n - a[1].n)[0]?.[0]?.split(':')[0] || 'm';
   const box = el('div', { class: 'face-box' });
   const canvas = el('canvas');
   const qm = el('div', { class: 'qm' }, '?');
   const stage = el('div', { class: 'stage' }, canvas, el('div', { class: 'corners' }), qm);
   const foot = el('div');
-  const label = (k) => { const [sx, e] = k.split(':'); return (sx === 'm' ? '♂' : '♀') + (e ? ' ' + tr('eth_' + e) : ''); };
+  const label = (k) => (k === 'm' ? '♂' : '♀');
   const seg = el('div', { class: 'seg' }, keys.map((k) => el('button', { class: k === cur ? 'on' : '', onclick: (e) => { cur = k; $$('button', seg).forEach((b) => b.classList.remove('on')); e.currentTarget.classList.add('on'); show(); } }, label(k))));
   box.append(el('div', { class: 'fh' }, el('b', {}, '◉ ' + tr('avg_face')), seg), stage, foot);
   // colores del holograma: hombres en azul/cian, mujeres en violeta/rosa
@@ -548,12 +550,6 @@ function result(face, preTarget) {
     sex = s; r = face.score(s); $$('button', sexSeg).forEach((b) => b.classList.remove('on')); e.currentTarget.classList.add('on'); drawRes(); renderTargets();
   } }, tr('sex_' + s), s === face.sex ? el('span', { class: 'auto' }, 'AUTO') : null)));
   drawRes();
-  // origen opcional
-  let eth = null, consent = false;
-  const ethBox = ETH_COUNTRIES.includes(S.me) ? el('div', { class: 'panel eth' },
-    el('b', {}, tr('eth_q')), el('small', { style: 'color:var(--muted)' }, tr('eth_note')),
-    el('select', { onchange: (e) => { eth = e.target.value || null; } }, el('option', { value: '' }, tr('eth_none')), ETHS.map((x) => el('option', { value: x }, tr('eth_' + x)))),
-    el('label', { class: 'chk' }, el('input', { type: 'checkbox', onchange: (e) => { consent = e.target.checked; } }), el('span', {}, tr('eth_consent')))) : null;
   const list = el('div', { class: 'targets' });
   const renderTargets = () => {
     list.replaceChildren(...targets.slice(0, 8).map((c) => el('button', { class: 'target' + (c.code === target ? ' on' : ''), onclick: () => { target = c.code; renderTargets(); } },
@@ -565,7 +561,7 @@ function result(face, preTarget) {
   const go = el('button', { class: 'btn hot block', style: 'min-height:58px;font-size:20px;font-style:italic' }, '⚔️ ' + tr('attack'));
   go.onclick = async () => {
     go.disabled = true;
-    const v = { country: S.me, psl: r.psl, sex, regions: regionScores(r), face: face.shape, eth: eth && consent ? eth : null, target };
+    const v = { country: S.me, psl: r.psl, sex, regions: regionScores(r), face: face.shape, target };
     try { await S.be.vote(v); } catch (e) {
       go.disabled = false;
       toast('⚠️ ' + (e.code === 'already' ? tr('voted') : e.code === 'limit' ? tr('err_limit') : tr('err_net')));
@@ -581,8 +577,8 @@ function result(face, preTarget) {
     renderAll();
   };
   const shareBtn = el('button', { class: 'btn ghost block', onclick: () => shareCard({ psl: r.psl, sex, regions: regionScores(r), target }) }, '↗ ' + tr('share_analysis'));
-  flowView(tr('your_psl'), el('div', { class: 'priv-banner' }, '🗑️ ' + tr('priv_deleted')), head, el('div', { style: 'text-align:center' }, sexSeg), el('div', { class: 'panel' }, el('h3', {}, tr('zones')), zones), ethBox,
-    adSlot('native'), el('h3', { style: 'margin:4px 0 0' }, '🎯 ' + tr('target')), list, el('div', { class: 'res-actions' }, go, shareBtn), el('p', { class: 'again-note' }, '🔁 ' + tr('again_12h')));
+  flowView(tr('your_psl'), el('div', { class: 'priv-banner' }, '🗑️ ' + tr('priv_deleted')), head, el('div', { style: 'text-align:center' }, sexSeg), el('div', { class: 'panel' }, el('h3', {}, tr('zones')), zones),
+    el('h3', { style: 'margin:4px 0 0' }, '🎯 ' + tr('target')), list, el('div', { class: 'res-actions' }, go, shareBtn), adSlot('banner'), el('p', { class: 'again-note' }, '🔁 ' + tr('again_12h')), adSlot('native'));
 }
 
 const pageUrl = () => location.href.split('#')[0].split('?')[0];
@@ -760,7 +756,7 @@ async function init() {
   try { await S.be.load(); } catch { setTimeout(() => toast('⚠️ ' + tr('err_net')), 800); }
   S.me = (!S.be.demo && S.be.country) || guessCountry();
   buildMap();
-  fillAd($('#ad-home'));
+  fillAd($('#ad-home')); fillAd($('#ad-foot'));
   if (S.be.demo) setupDemo();
   setupSearch();
   renderAll();
@@ -807,5 +803,6 @@ async function init() {
   }, 1000);
   setTimeout(() => { warmCamera(); preload().catch(() => {}); }, 1500);
   window.__mw = S; // para pruebas
+  S.open = openCountry;
 }
 init();

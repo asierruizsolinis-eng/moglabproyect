@@ -130,12 +130,12 @@ export class LiveBackend {
   async vote(v) {
     let prev = null;
     try { prev = JSON.parse(store.get(LAST) || 'null'); } catch { /* */ }
-    const body = { id: this.pid(), country: v.country, psl: v.psl, sex: v.sex, regions: v.regions, target: v.target, eth: v.eth || null, face: v.face ? Array.from(v.face, (x) => Math.round(x * 1e5) / 1e5) : null, prev };
+    const body = { id: this.pid(), country: v.country, psl: v.psl, sex: v.sex, regions: v.regions, target: v.target, face: v.face ? Array.from(v.face, (x) => Math.round(x * 1e5) / 1e5) : null, prev };
     const r = await fetch('/api/vote', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
     const j = await r.json().catch(() => ({ error: 'server' }));
     if (!r.ok) { const e = new Error(j.error || 'server'); e.code = j.error; throw e; }
     // la forma de la cara solo se guarda en este móvil, para poder restarla de la media al volver a atacar
-    if (j.faceAdded) store.set(LAST, JSON.stringify({ face: body.face, sex: v.sex, eth: body.eth }));
+    if (j.faceAdded) store.set(LAST, JSON.stringify({ face: body.face, sex: v.sex }));
     else if (j.faceRemoved) store.set(LAST, null);
     this.take(j);
     this.me = { voted: j.voted };
