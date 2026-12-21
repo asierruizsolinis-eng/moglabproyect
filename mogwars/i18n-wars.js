@@ -2,6 +2,7 @@
 // (Intl.DisplayNames) y los de las zonas y tiers vienen de MogLab.
 export const W = {
   en: {
+    chat_global: "Global chat", chat_country: "Chat", chat_nick: "Your nickname", chat_ph: "Write something…", chat_rules: "Anonymous chat. 6 reports hide a message. No links.", chat_report: "Report", chat_report_q: "Report this message?", chat_reported: "Reported", chat_links: "Links are not allowed", chat_slow: "Slow down, wait a few seconds", chat_empty: "No messages yet. Start the beef 🔥",
     tagline: 'Your face fights for your country',
     demo_banner: 'TEST MODE · data only on this phone · other countries’ attacks are simulated',
     demo_tools: 'Test tools', demo_fall: 'Trigger next fall', demo_revote: 'Vote again', demo_reset: 'New season', demo_country: 'Play as',
@@ -37,6 +38,7 @@ export const W = {
     next_attack: 'New attack after the next fall', how5: 'You can attack again every 12 hours, after each fall. Your newest score replaces your previous one in your country’s average.', share_analysis: 'Share my face analysis', conq_territory: 'Territory of {c}', conquests: 'Conquests: {n}',
   },
   es: {
+    chat_global: "Chat general", chat_country: "Chat de", chat_nick: "Tu apodo", chat_ph: "Escribe algo…", chat_rules: "Chat anónimo. Con 6 reportes se oculta un mensaje. Sin enlaces.", chat_report: "Reportar", chat_report_q: "¿Reportar este mensaje?", chat_reported: "Reportado", chat_links: "No se permiten enlaces", chat_slow: "Más despacio, espera unos segundos", chat_empty: "Aún no hay mensajes. Empieza el beef 🔥",
     tagline: 'Tu cara lucha por tu país',
     demo_banner: 'MODO PRUEBA · datos solo en este móvil · los ataques de otros países son simulados',
     demo_tools: 'Herramientas de prueba', demo_fall: 'Provocar la siguiente caída', demo_revote: 'Votar otra vez', demo_reset: 'Nueva temporada', demo_country: 'Jugar como',
@@ -72,6 +74,7 @@ export const W = {
     next_attack: 'Nuevo ataque tras la próxima caída', how5: 'Puedes volver a atacar cada 12 horas, después de cada caída. Tu nota más reciente sustituye a la anterior en la media de tu país.', share_analysis: 'Compartir mi análisis facial', conq_territory: 'Territorio de {c}', conquests: 'Conquistas: {n}',
   },
   zh: {
+    chat_global: "全球聊天", chat_country: "聊天", chat_nick: "你的昵称", chat_ph: "说点什么…", chat_rules: "匿名聊天。6 次举报后消息会被隐藏。禁止链接。", chat_report: "举报", chat_report_q: "举报这条消息？", chat_reported: "已举报", chat_links: "不允许发送链接", chat_slow: "慢一点，等几秒", chat_empty: "还没有消息。开始对线吧 🔥",
     tagline: '你的脸为你的国家而战',
     demo_banner: '测试模式 · 数据只保存在本机 · 其他国家的攻击为模拟',
     demo_tools: '测试工具', demo_fall: '触发下一次沦陷', demo_revote: '再投一次', demo_reset: '新赛季', demo_country: '代表国家',
@@ -107,6 +110,7 @@ export const W = {
     next_attack: '下次沦陷后可再次攻击', how5: '每 12 小时（每次沦陷后）可以再次攻击。你最新的分数会替换你在本国平均分中的旧分数。', share_analysis: '分享我的面部分析', conq_territory: '{c}的领土', conquests: '征服：{n}',
   },
   hi: {
+    chat_global: "ग्लोबल चैट", chat_country: "चैट", chat_nick: "आपका निकनेम", chat_ph: "कुछ लिखें…", chat_rules: "गुमनाम चैट। 6 रिपोर्ट पर संदेश छिप जाता है। लिंक नहीं।", chat_report: "रिपोर्ट", chat_report_q: "इस संदेश की रिपोर्ट करें?", chat_reported: "रिपोर्ट किया गया", chat_links: "लिंक की अनुमति नहीं है", chat_slow: "धीरे, कुछ सेकंड रुकें", chat_empty: "अभी कोई संदेश नहीं। बीफ़ शुरू करें 🔥",
     tagline: 'आपका चेहरा आपके देश के लिए लड़ता है',
     demo_banner: 'टेस्ट मोड · डेटा सिर्फ़ इस फ़ोन पर · दूसरे देशों के हमले नकली हैं',
     demo_tools: 'टेस्ट टूल', demo_fall: 'अगला पतन अभी करें', demo_revote: 'फिर से वोट करें', demo_reset: 'नया सीज़न', demo_country: 'इस देश से खेलें',
@@ -142,6 +146,7 @@ export const W = {
     next_attack: 'अगली गिरावट के बाद नया हमला', how5: 'हर 12 घंटे, हर गिरावट के बाद आप फिर हमला कर सकते हैं। आपका नया स्कोर आपके देश के औसत में पुराने की जगह लेता है।', share_analysis: 'मेरा चेहरा विश्लेषण शेयर करें', conq_territory: '{c} का इलाका', conquests: 'जीते गए: {n}',
   },
   fr: {
+    chat_global: "Chat général", chat_country: "Chat", chat_nick: "Ton pseudo", chat_ph: "Écris quelque chose…", chat_rules: "Chat anonyme. 6 signalements masquent un message. Pas de liens.", chat_report: "Signaler", chat_report_q: "Signaler ce message ?", chat_reported: "Signalé", chat_links: "Les liens ne sont pas autorisés", chat_slow: "Doucement, attends quelques secondes", chat_empty: "Aucun message. Lance le clash 🔥",
     tagline: 'Ton visage se bat pour ton pays',
     demo_banner: 'MODE TEST · données uniquement sur ce téléphone · les attaques des autres pays sont simulées',
     demo_tools: 'Outils de test', demo_fall: 'Déclencher la prochaine chute', demo_revote: 'Revoter', demo_reset: 'Nouvelle saison', demo_country: 'Jouer pour',
@@ -177,6 +182,7 @@ export const W = {
     next_attack: 'Nouvelle attaque après la prochaine chute', how5: 'Tu peux attaquer à nouveau toutes les 12 heures, après chaque chute. Ta note la plus récente remplace l’ancienne dans la moyenne de ton pays.', share_analysis: 'Partager mon analyse faciale', conq_territory: 'Territoire de {c}', conquests: 'Conquêtes : {n}',
   },
   ar: {
+    chat_global: "الدردشة العامة", chat_country: "دردشة", chat_nick: "اسمك المستعار", chat_ph: "اكتب شيئًا…", chat_rules: "دردشة مجهولة. تُخفى الرسالة بعد 6 بلاغات. بدون روابط.", chat_report: "إبلاغ", chat_report_q: "الإبلاغ عن هذه الرسالة؟", chat_reported: "تم الإبلاغ", chat_links: "الروابط غير مسموحة", chat_slow: "تمهّل، انتظر بضع ثوانٍ", chat_empty: "لا توجد رسائل بعد. ابدأ التحدي 🔥",
     tagline: 'وجهك يقاتل من أجل بلدك',
     demo_banner: 'وضع التجربة · البيانات على هذا الهاتف فقط · هجمات الدول الأخرى محاكاة',
     demo_tools: 'أدوات التجربة', demo_fall: 'تنفيذ السقوط التالي', demo_revote: 'التصويت مجددًا', demo_reset: 'موسم جديد', demo_country: 'اللعب باسم',
@@ -212,6 +218,7 @@ export const W = {
     next_attack: 'هجوم جديد بعد السقوط القادم', how5: 'يمكنك الهجوم مجددًا كل 12 ساعة بعد كل سقوط. تحل أحدث نتيجة لك محل السابقة في متوسط بلدك.', share_analysis: 'شارك تحليل وجهي', conq_territory: 'أرض {c}', conquests: 'الفتوحات: {n}',
   },
   bn: {
+    chat_global: "গ্লোবাল চ্যাট", chat_country: "চ্যাট", chat_nick: "তোমার ডাকনাম", chat_ph: "কিছু লেখো…", chat_rules: "বেনামি চ্যাট। ৬টি রিপোর্টে বার্তা লুকিয়ে যায়। লিংক নয়।", chat_report: "রিপোর্ট", chat_report_q: "এই বার্তাটি রিপোর্ট করবে?", chat_reported: "রিপোর্ট করা হয়েছে", chat_links: "লিংক দেওয়া যাবে না", chat_slow: "আস্তে, কয়েক সেকেন্ড অপেক্ষা করো", chat_empty: "এখনও কোনো বার্তা নেই। বিফ শুরু করো 🔥",
     tagline: 'আপনার মুখ আপনার দেশের হয়ে লড়ে',
     demo_banner: 'টেস্ট মোড · ডেটা শুধু এই ফোনে · অন্য দেশের আক্রমণ সিমুলেটেড',
     demo_tools: 'টেস্ট টুল', demo_fall: 'পরের পতন এখনই', demo_revote: 'আবার ভোট দিন', demo_reset: 'নতুন সিজন', demo_country: 'এই দেশ হয়ে খেলুন',
@@ -247,6 +254,7 @@ export const W = {
     next_attack: 'পরের পতনের পর নতুন আক্রমণ', how5: 'প্রতি ১২ ঘণ্টায়, প্রতিটি পতনের পর আবার আক্রমণ করতে পারবেন। আপনার সর্বশেষ স্কোর দেশের গড়ে আগেরটির জায়গা নেয়।', share_analysis: 'আমার মুখের বিশ্লেষণ শেয়ার করুন', conq_territory: '{c}-এর এলাকা', conquests: 'জয়: {n}',
   },
   pt: {
+    chat_global: "Chat geral", chat_country: "Chat de", chat_nick: "Seu apelido", chat_ph: "Escreva algo…", chat_rules: "Chat anônimo. Com 6 denúncias a mensagem some. Sem links.", chat_report: "Denunciar", chat_report_q: "Denunciar esta mensagem?", chat_reported: "Denunciada", chat_links: "Links não são permitidos", chat_slow: "Calma, espere alguns segundos", chat_empty: "Ainda não há mensagens. Comece a treta 🔥",
     tagline: 'Seu rosto luta pelo seu país',
     demo_banner: 'MODO TESTE · dados só neste celular · ataques de outros países são simulados',
     demo_tools: 'Ferramentas de teste', demo_fall: 'Provocar a próxima queda', demo_revote: 'Votar de novo', demo_reset: 'Nova temporada', demo_country: 'Jogar como',
@@ -282,6 +290,7 @@ export const W = {
     next_attack: 'Novo ataque após a próxima queda', how5: 'Você pode atacar de novo a cada 12 horas, depois de cada queda. Sua nota mais recente substitui a anterior na média do seu país.', share_analysis: 'Compartilhar minha análise facial', conq_territory: 'Território de {c}', conquests: 'Conquistas: {n}',
   },
   ru: {
+    chat_global: "Общий чат", chat_country: "Чат", chat_nick: "Твой ник", chat_ph: "Напиши что-нибудь…", chat_rules: "Анонимный чат. 6 жалоб скрывают сообщение. Без ссылок.", chat_report: "Пожаловаться", chat_report_q: "Пожаловаться на сообщение?", chat_reported: "Жалоба отправлена", chat_links: "Ссылки запрещены", chat_slow: "Не так быстро, подожди пару секунд", chat_empty: "Пока нет сообщений. Начни биф 🔥",
     tagline: 'Твоё лицо сражается за твою страну',
     demo_banner: 'ТЕСТОВЫЙ РЕЖИМ · данные только на этом телефоне · атаки других стран симулированы',
     demo_tools: 'Тестовые инструменты', demo_fall: 'Вызвать следующее падение', demo_revote: 'Проголосовать снова', demo_reset: 'Новый сезон', demo_country: 'Играть за',
@@ -317,6 +326,7 @@ export const W = {
     next_attack: 'Новая атака после следующего падения', how5: 'Атаковать можно снова каждые 12 часов, после каждого падения. Твоя последняя оценка заменяет прежнюю в среднем твоей страны.', share_analysis: 'Поделиться анализом лица', conq_territory: 'Территория: {c}', conquests: 'Завоевания: {n}',
   },
   ur: {
+    chat_global: "عالمی چیٹ", chat_country: "چیٹ", chat_nick: "آپ کا عرفی نام", chat_ph: "کچھ لکھیں…", chat_rules: "گمنام چیٹ۔ 6 رپورٹس پر پیغام چھپ جاتا ہے۔ لنک نہیں۔", chat_report: "رپورٹ", chat_report_q: "اس پیغام کی رپورٹ کریں؟", chat_reported: "رپورٹ ہو گئی", chat_links: "لنک کی اجازت نہیں", chat_slow: "آہستہ، چند سیکنڈ رکیں", chat_empty: "ابھی کوئی پیغام نہیں۔ بیف شروع کریں 🔥",
     tagline: 'آپ کا چہرہ آپ کے ملک کے لیے لڑتا ہے',
     demo_banner: 'ٹیسٹ موڈ · ڈیٹا صرف اس فون پر · دوسرے ممالک کے حملے فرضی ہیں',
     demo_tools: 'ٹیسٹ ٹولز', demo_fall: 'اگلا زوال ابھی', demo_revote: 'دوبارہ ووٹ دیں', demo_reset: 'نیا سیزن', demo_country: 'اس ملک سے کھیلیں',

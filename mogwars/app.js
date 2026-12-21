@@ -7,6 +7,7 @@ import { MODE, DemoBackend, LiveBackend } from './backend.js';
 import { analyzeSelfie, regionScores, preload } from './analyze.js';
 import { openCamera, warmCamera } from './camera.js';
 import { faceView } from './face3d.js';
+import { initChat, openChat } from './chat.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -425,6 +426,7 @@ function showCountry(code) {
   kids.push(faceBox(c));
   const tg = S.be.canVote?.() && c.alive && code !== S.me && targetsFor(st, S.world, S.me).some((x) => x.code === code);
   if (tg) kids.push(el('button', { class: 'btn hot block', onclick: () => { closeSheet('#sheet'); startFlow(code); } }, '⚔️ ' + tr('mog_now')));
+  kids.push(el('button', { class: 'btn primary block', style: 'margin-top:8px', onclick: () => { closeSheet('#sheet'); openChat(code); } }, '💬 ' + tr('chat_country') + ' ' + flag(code) + ' ' + cname(code)));
   kids.push(el('button', { class: 'btn ghost block', style: 'margin-top:8px', onclick: () => rally(code) }, '↗ ' + tr('share') + ' · ' + flag(code) + ' ' + cname(code)));
   kids.push(el('button', { class: 'btn ghost block', style: 'margin-top:8px', onclick: () => closeSheet('#sheet') }, tr('close')));
   stopFaces();
@@ -765,6 +767,8 @@ async function init() {
   setupSearch();
   renderAll();
   $('#btn-lang').onclick = () => openLangs();
+  initChat({ el, tr, flag, cname, toast, mine: () => S.me });
+  $('#chat-fab').onclick = () => openChat('world');
   // llegada desde un enlace de país (/c/ES → ?c=ES): se abre ese país
   const fromLink = (new URLSearchParams(location.search).get('c') || '').toUpperCase();
   if (W_BY[fromLink] && S.be.state.countries[fromLink]) {

@@ -374,3 +374,26 @@ main { max-width: 760px; margin: 0 auto; padding: 0 12px; display: grid; gap: 14
 @media (max-height: 700px) and (max-width: 699px) { .map-card { height: 30vh; } #zin, #zout { display: none; } }
 
 /* pantalla de anuncio al mirar países */
+
+/* chat */
+.chat-card { display: flex; flex-direction: column; height: min(86vh, 720px); max-height: none; overflow: hidden; }
+.chat-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.chat-head h3 { margin: 0; }
+.chat-tabs { display: flex; gap: 6px; margin: 10px 0 8px; overflow-x: auto; }
+.chat-tabs button { flex: none; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--card-b); background: rgba(255,255,255,.05); color: inherit; font-size: 13px; font-weight: 700; }
+.chat-tabs button.on { background: var(--grad); border-color: transparent; }
+.chat-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 4px 2px; overscroll-behavior: contain; }
+.chat-msg { background: rgba(255,255,255,.045); border: 1px solid var(--card-b); border-radius: 14px; padding: 7px 10px; }
+.chat-meta { display: flex; align-items: center; gap: 6px; font-size: 12.5px; }
+.chat-meta b { color: #c4b5fd; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 60%; }
+.chat-meta small { color: var(--muted); font-size: 11px; }
+.chat-rep { margin-left: auto; background: none; border: 0; color: var(--muted); font-size: 14px; padding: 2px 6px; }
+.chat-rep:disabled { opacity: .3; }
+.chat-msg p { margin: 3px 0 0; font-size: 14.5px; line-height: 1.35; overflow-wrap: anywhere; white-space: pre-wrap; }
+.chat-empty { color: var(--muted); text-align: center; margin: 30px 0; font-size: 13px; }
+.chat-rules { color: var(--muted); font-size: 11px; margin: 6px 0; text-align: center; }
+.chat-form { display: grid; grid-template-columns: 6.5em minmax(0,1fr) 48px; gap: 6px; }
+.chat-form input { min-width: 0; height: 44px; border-radius: 13px; border: 1px solid var(--card-b); background: rgba(255,255,255,.06); color: inherit; padding: 0 10px; font-size: 16px; }
+.chat-send { min-height: 44px; padding: 0; }
+
+.chat-fab { position: fixed; right: 14px; bottom: calc(186px + var(--safe-b)); z-index: 30; width: 54px; height: 54px; border-radius: 50%; border: 0; background: var(--grad); color: #fff; font-size: 24px; box-shadow: 0 8px 26px rgba(99,102,241,.5); }
