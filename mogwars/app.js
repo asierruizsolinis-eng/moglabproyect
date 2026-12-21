@@ -409,7 +409,7 @@ function openCountry(code) {
       kpi(tr('danger'), c.alive ? `#${pos}` : '—', c.alive ? el('small', {}, `${tr('damage')}: ${nf(c.dmg, 1)}`) : null)),
   ];
   if (!d.real) kids.push(el('p', { class: 'note' }, '🎲 ' + tr('init_note')));
-  // 6 notas por zona: la media real desde 2 jugadores; antes, provisionales aleatorias (y se dice)
+  // 6 notas por zona: la media real desde el primer jugador; antes, aleatorias (y se dice)
   const realZ = c.n >= CONFIG.REAL_FROM;
   const avg = realZ ? c.feat.map((v) => v / c.n) : provisionalZones(st, code);
   const hi = avg.indexOf(Math.max(...avg)), lo = avg.indexOf(Math.min(...avg));
@@ -428,7 +428,7 @@ function openCountry(code) {
   mountFaces();
 }
 function faceBox(c) {
-  const groups = Object.entries(c.faces).filter(([, g]) => g.n >= CONFIG.REAL_FROM);
+  const groups = Object.entries(c.faces).filter(([, g]) => g.n >= CONFIG.FACE_FROM);
   const keys = ['m', 'f', ...groups.map(([k]) => k).filter((k) => k.includes(':'))];
   let cur = groups.sort((a, b) => b[1].n - a[1].n)[0]?.[0]?.split(':')[0] || 'm';
   const box = el('div', { class: 'face-box' });
@@ -444,7 +444,7 @@ function faceBox(c) {
   let view = null;
   const show = () => {
     const g = c.faces[cur];
-    const real = g && g.n >= CONFIG.REAL_FROM;
+    const real = g && g.n >= CONFIG.FACE_FROM;
     if (real && !g.sum) { S.be.loadFaces?.(c).then(() => { if (g.sum) show(); }).catch(() => {}); }
     const ready = real && !!g.sum;
     qm.hidden = real;

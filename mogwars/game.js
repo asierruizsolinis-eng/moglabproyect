@@ -4,8 +4,8 @@ export const CONFIG = {
   FALL_HOURS: [9, 21], // caídas cada 12 h (hora de Madrid)
   TZ: 'Europe/Madrid',
   INIT_MIN: 2.6, INIT_MAX: 3.6, // PSL inicial sorteado (provisional)
-  REAL_FROM: 2, // con 2 jugadores ya cuenta la media real
-  FIRM_FROM: 10, // a partir de 10 deja de ser provisional
+  REAL_FROM: 1, // con 1 jugador ya cuenta su nota real (sin "provisional")
+  FACE_FROM: 2, // la cara media solo con 2 o más (con 1 sería la cara de una persona)
 };
 
 // Países donde se pregunta (opcional) el origen, por su mezcla de poblaciones.
@@ -32,9 +32,9 @@ export function initialPsl(seed, code) {
   return Math.round((CONFIG.INIT_MIN + r * (CONFIG.INIT_MAX - CONFIG.INIT_MIN)) * 100) / 100;
 }
 
-/** Defensa = media PSL de sus jugadores (con 2 o más); si no, la inicial sorteada. */
+/** Defensa = media PSL de sus jugadores (desde 1); si nadie ha jugado, la inicial sorteada (provisional). */
 export function defenseOf(c) {
-  if (c.n >= CONFIG.REAL_FROM) return { psl: c.sum / c.n, real: true, prov: c.n < CONFIG.FIRM_FROM };
+  if (c.n >= CONFIG.REAL_FROM) return { psl: c.sum / c.n, real: true, prov: false };
   return { psl: c.init, real: false, prov: true };
 }
 /**
